@@ -7,6 +7,7 @@ was provided for that country; anything else becomes "Not specified in the docum
 import asyncio
 from datetime import date
 
+from copilot import config
 from copilot.graph import prompts
 from copilot.graph.nodes.common import passage_dict, reply, traced, unique_passages
 from copilot.graph.texts import text
@@ -17,12 +18,25 @@ PER_ASPECT = 3
 
 
 async def country_passages(kb, country: str, as_of: date) -> list[dict]:
-    groups = []
-    for _, query in prompts.ASPECTS.values():
-        result = await kb.search(f"{prompts.COUNTRY_NAMES[country]} {query}", as_of=as_of, countries={country}, k=6)
-        # the country's own documents only: the common model and the unofficial overview are not that country's law
-        groups.append([passage_dict(p) for p in result.passages if p.country == country][:PER_ASPECT])
-    return unique_passages(groups)
+    """The aspects' searches at once (each runs in a worker thread); the groups keep the aspects' order."""
+    results = await asyncio.gather(*(kb.search(f"{prompts.COUNTRY_NAMES[country]} {query}", as_of=as_of,
+                                               countries={country}, k=6)
+                                     for _, query in prompts.ASPECTS.values()))
+    # the country's own documents only: the common model and the unofficial overview are not that country's law
+    return unique_passages([[passage_dict(p) for p in r.passages if p.country == country][:PER_ASPECT]
+                            for r in results])
+
+
+async def country_column(kb, country: str, as_of: str, lang: str, not_specified: str,
+                         limit: asyncio.Semaphore) -> tuple[dict, int]:
+    passages = await country_passages(kb, country, date.fromisoformat(as_of))
+    refs = list(dict.fromkeys(p["ref"] for p in passages))
+    system = prompts.COMPARE_SYSTEM.format(country=prompts.COUNTRY_NAMES[country], as_of=as_of,
+                                           language=prompts.LANGUAGE_NAMES[lang])
+    async with limit:
+        result = await complete_json(system, prompts.compare_user(passages), prompts.compare_schema(refs),
+                                     f"compare_{country.lower()}", max_tokens=1500)
+    return column(result.data.get("cells") or [], set(refs), not_specified)
 
 
 def column(cells: list[dict], refs: set[str], not_specified: str) -> tuple[dict, int]:
@@ -55,14 +69,10 @@ async def compare_countries(state) -> dict:
     not_specified = text(lang, "not_specified")
     cells = {aspect: {} for aspect in prompts.ASPECTS}
     citations = []
-    for country in state["countries"]:
-        passages = await country_passages(kb, country, date.fromisoformat(as_of))
-        refs = list(dict.fromkeys(p["ref"] for p in passages))
-        system = prompts.COMPARE_SYSTEM.format(country=prompts.COUNTRY_NAMES[country], as_of=as_of,
-                                               language=prompts.LANGUAGE_NAMES[lang])
-        result = await complete_json(system, prompts.compare_user(passages), prompts.compare_schema(refs),
-                                     f"compare_{country.lower()}", max_tokens=1500)
-        col, rejected = column(result.data.get("cells") or [], set(refs), not_specified)
+    limit = asyncio.Semaphore(max(1, config.COMPARE_CONCURRENCY))
+    columns = await asyncio.gather(*(country_column(kb, country, as_of, lang, not_specified, limit)
+                                     for country in state["countries"]))
+    for country, (col, rejected) in zip(state["countries"], columns, strict=True):
         if rejected:
             notes.append(f"{prompts.COUNTRY_NAMES[country]}: {rejected} cell(s) without a valid citation were "
                          "replaced by 'not specified'.")

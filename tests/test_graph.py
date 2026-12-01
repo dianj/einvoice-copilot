@@ -324,6 +324,35 @@ def test_compare_builds_a_cited_table_one_call_per_country(graph, fake_lm):
         assert all(r.startswith(country) for r in enum_of(call, "cells", "citation") if r != "none")
 
 
+def test_compare_calls_the_model_for_countries_concurrently_up_to_the_setting(graph, monkeypatch):
+    """COMPARE_CONCURRENCY model calls at once; the notes and the table stay in the countries' order."""
+    from copilot.graph.nodes import compare as compare_node
+    from copilot.llm import LLMResult
+
+    inflight, peak = 0, 0
+
+    async def slow_model(system, user, schema, name, max_tokens=None):
+        nonlocal inflight, peak
+        inflight += 1
+        peak = max(peak, inflight)
+        await asyncio.sleep(0.05)
+        inflight -= 1
+        return LLMResult(data={"cells": [{"aspect": "model", "value": "x", "citation": "none"}]}, raw="",
+                         ms=50, tokens_in=1, tokens_out=1)
+
+    async def run_compare():
+        return await compare_node.compare_countries.__wrapped__(
+            {"language": "en", "dates": ["2026-05-15"], "countries": ["VD", "KS", "OL"], "notes": []})
+
+    monkeypatch.setattr(compare_node, "complete_json", slow_model)
+    for setting, expected in ((1, 1), (3, 3)):
+        monkeypatch.setattr(config, "COMPARE_CONCURRENCY", setting)
+        inflight, peak = 0, 0
+        result = asyncio.run(run_compare())
+        assert peak == expected
+        assert [n.split(":")[0] for n in result["notes"]] == ["Valdoria", "Kestria", "Orlavia"]
+
+
 def test_compare_cells_need_a_known_citation():
     col, rejected = column([{"aspect": "model", "value": "Clearance", "citation": "KS-LAW-01 §2"},
                             {"aspect": "model", "value": "again", "citation": "KS-LAW-01 §2"},

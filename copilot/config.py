@@ -27,6 +27,8 @@ HYBRID_SEARCH = os.environ.get("HYBRID_SEARCH", "1") == "1"  # vector + BM25 (se
 RERANKER = os.environ.get("RERANKER", "none")
 RERANK_CANDIDATES = int(os.environ.get("RERANK_CANDIDATES", "12"))
 RETRIEVAL_K = int(os.environ.get("RETRIEVAL_K", "6"))
+# Compare: how many countries' model calls run at once (LM Studio serves parallel requests in its "parallel" slots).
+COMPARE_CONCURRENCY = int(os.environ.get("COMPARE_CONCURRENCY", "1"))
 
 # --- Storage ---
 APP_DB = Path(os.environ.get("APP_DB", BASE_DIR / "data" / "app.sqlite"))

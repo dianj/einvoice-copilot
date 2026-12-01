@@ -9,6 +9,7 @@ import re
 from datetime import date
 from functools import cache
 
+from copilot import config
 from copilot.corpus.loader import load_facts
 from copilot.graph import prompts
 from copilot.graph.nodes.common import passage_dict, reply, traced, unique_passages
@@ -73,13 +74,13 @@ def check_citations(answer: str, allowed: set[str]) -> tuple[str, list[str], lis
 async def retrieve(state) -> dict:
     kb = await asyncio.to_thread(retriever)  # builds the index on first use
     countries = set(state.get("countries") or []) or None
-    retrievals = []
-    for day in state["dates"]:
-        result = await kb.search(state["search_query"], as_of=date.fromisoformat(day), countries=countries, k=6)
-        retrievals.append({"as_of": day, "answerable": result.answerable,
-                           "top_vector_score": result.top_vector_score,
-                           "passages": [passage_dict(p) for p in result.passages]})
-    return {"retrievals": retrievals}
+    results = await asyncio.gather(*(kb.search(state["search_query"], as_of=date.fromisoformat(day),
+                                               countries=countries, k=config.RETRIEVAL_K, rerank=True)
+                                     for day in state["dates"]))     # one search per date, at once
+    return {"retrievals": [{"as_of": day, "answerable": result.answerable,
+                            "top_vector_score": result.top_vector_score,
+                            "passages": [passage_dict(p) for p in result.passages]}
+                           for day, result in zip(state["dates"], results, strict=True)]}
 
 
 @traced("answer_grounded")
