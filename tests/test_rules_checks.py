@@ -197,3 +197,103 @@ def test_every_python_check_in_the_yaml_exists():
     from copilot.rules.definitions import rules
     named = {r.check_body for r in rules().all if r.check_type == "python"}
     assert named == set(checks.CHECKS)
+
+
+# --- T17.F7: profile, dates, codes and totals (COM-02 §8, VD-TS-02 §9, KS-TS-01 §7, OL-TS-01 §7) -------------------
+
+CODES = Context(country="VD", transaction_type="B2B",
+                code_lists={"unit": ["C62", "KGM", "HUR"], "vat_category": ["S", "AA", "Z", "E"]})
+
+
+@pytest.mark.parametrize("due, ok", [(None, True), ("2026-08-10", True), ("2026-09-09", True),
+                                     ("2026-08-09", False), ("10.09.2026", False), ("2026-02-30", False)])
+def test_due_date_is_a_date_not_before_the_issue_date(t, due, ok):
+    found = checks.due_date_after_issue(inv(edit(t.valdoria("2026-08-10"), due_date=due)), CTX)
+    assert (found == []) is ok
+
+
+def test_due_date_check_leaves_a_bad_issue_date_to_core_02(t):
+    assert checks.due_date_after_issue(inv(edit(t.valdoria(), issue_date="x", due_date="2026-01-01")), CTX) == []
+
+
+def test_unit_codes_come_from_the_code_list(t):
+    spec = t.valdoria()
+    assert checks.unit_codes_in_list(inv(spec), CODES) == []
+    spec.lines[1].unit = "PCS"
+    found = checks.unit_codes_in_list(inv(spec), CODES)
+    assert [(f.value, f.location) for f in found] == [("PCS", "/*/cac:InvoiceLine[2]/cbc:InvoicedQuantity/@unitCode")]
+
+
+def test_vat_category_codes_come_from_the_code_list_on_lines_and_subtotals(t):
+    spec = t.valdoria()
+    assert checks.vat_categories_in_list(inv(spec), CODES) == []
+    spec.lines[0].category = "X"
+    found = checks.vat_categories_in_list(inv(spec), CODES)
+    # once, where it first appears (it is also on line 1)
+    assert [(f.value, f.location) for f in found] == [
+        ("X", "/*/cac:TaxTotal/cac:TaxSubtotal[1]/cac:TaxCategory/cbc:ID")]
+
+
+def test_every_line_category_and_rate_is_in_the_vat_breakdown(t):
+    root = build(t.orlavia())
+    assert checks.line_categories_in_breakdown(inv(root), CTX) == []
+    set_text(root, "/*/cac:InvoiceLine[2]/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", "9")
+    found = checks.line_categories_in_breakdown(inv(root), CTX)
+    assert [f.value for f in found] == ["line 2: S 9 %"]
+
+
+def test_document_totals_follow_from_lines_allowances_charges_and_vat(t):
+    assert checks.document_totals(inv(t.kestria()), CTX) == []
+    with_allowance = edit(t.kestria(), allowance=Decimal("15.00"))
+    root = build(with_allowance)
+    assert checks.document_totals(inv(root), CTX) == []
+    totals = "/*/cac:LegalMonetaryTotal/cbc:"
+    assert Decimal(root.xpath(totals + "AllowanceTotalAmount", namespaces=NS)[0].text) == Decimal("15.00")
+
+    not_deducted = copy.deepcopy(root)
+    line_total = not_deducted.xpath(totals + "LineExtensionAmount", namespaces=NS)[0].text
+    set_text(not_deducted, totals + "TaxExclusiveAmount", line_total)
+    (failure,) = checks.document_totals(inv(not_deducted), CTX)    # one finding, every broken equation in it
+    assert "total without VAT" in failure.value and "total with VAT" in failure.value
+
+    wrong_sum = set_text(copy.deepcopy(root), totals + "AllowanceTotalAmount", "20.00")
+    assert "allowance total 20.00" in checks.document_totals(inv(wrong_sum), CTX)[0].value
+
+
+def test_document_totals_use_the_vat_total_in_the_document_currency(t):
+    eur = edit(t.kestria(), currency="EUR", tax_currency="KSK", ksk_rate=Decimal("11.42"))
+    assert checks.document_totals(inv(eur), CTX) == []
+
+
+def test_iban_mod_97():
+    assert checks.iban_valid("GB82WEST12345698765432")        # the ISO 13616 example
+    assert checks.iban_valid("GB82 WEST 1234 5698 7654 32")
+    assert not checks.iban_valid("GB83WEST12345698765432")
+    assert not checks.iban_valid("GB82")
+    assert not checks.iban_valid("")
+
+
+def test_valdorian_credit_transfer_needs_a_valid_iban(t):
+    spec = t.valdoria()
+    assert spec.payment_iban and checks.vd_payee_iban(inv(spec), CTX) == []
+    assert checks.vd_payee_iban(inv(edit(spec, payment_iban=None, payment_code=None)), CTX) == []   # no payment means
+    bad = spec.payment_iban[:2] + ("00" if spec.payment_iban[2:4] != "00" else "01") + spec.payment_iban[4:]
+    assert checks.vd_payee_iban(inv(edit(spec, payment_iban=bad)), CTX)[0].value == bad
+    assert checks.vd_payee_iban(inv(edit(spec, payment_iban="")), CTX)[0].value == "missing"
+    assert checks.vd_payee_iban(inv(edit(spec, payment_code="10", payment_iban="")), CTX) == []    # cash
+
+
+@pytest.mark.parametrize("time, ok", [("10:15:00", True), ("00:00:00", True), ("23:59:59", True),
+                                      ("24:00:00", False), ("10:15", False), ("10.15.00", False)])
+def test_orlavian_issue_time_format(t, time, ok):
+    assert (checks.ol_issue_time(inv(edit(t.orlavia(), issue_time=time)), CTX) == []) is ok
+
+
+def test_orlavian_issue_time_absent_is_left_to_ol_05(t):
+    assert checks.ol_issue_time(inv(edit(t.orlavia(), issue_time=None)), CTX) == []
+
+
+def test_orlavian_business_buyer_tax_id(t):
+    assert checks.ol_buyer_tax_id(inv(t.orlavia()), CTX) == []
+    found = checks.ol_buyer_tax_id(inv(edit(t.orlavia(), buyer=Party("Corvel Hotels", "VD123456789"))), CTX)
+    assert found[0].value == "VD123456789"

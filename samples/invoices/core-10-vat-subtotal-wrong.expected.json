@@ -1,5 +1,5 @@
 {
-  "description": "A VAT subtotal (and the VAT total) are 1.00 too high.",
+  "description": "A VAT subtotal is 1.00 too high for its rate; the totals add it up.",
   "params": {},
   "expected_rule_ids": [
     "CORE-10"

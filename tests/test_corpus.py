@@ -27,7 +27,7 @@ def test_the_e1_corpus_is_complete():
 def test_each_document_has_numbered_sections(doc_id):
     doc = DOCS[doc_id]
     numbers = [s.number for s in doc.sections]
-    assert numbers == list(range(1, len(numbers) + 1)) and 2 <= len(numbers) <= 8
+    assert numbers == list(range(1, len(numbers) + 1)) and 2 <= len(numbers) <= 9
     assert all(s.text for s in doc.sections)
     assert doc.title in doc.body  # the H1 repeats the title
 

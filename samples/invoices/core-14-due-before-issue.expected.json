@@ -1,0 +1,7 @@
+{
+  "description": "Due date four days before the issue date.",
+  "params": {},
+  "expected_rule_ids": [
+    "CORE-14"
+  ]
+}

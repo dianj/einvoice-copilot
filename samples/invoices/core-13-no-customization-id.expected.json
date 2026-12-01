@@ -1,0 +1,7 @@
+{
+  "description": "Valdoria, November 2025: no specification identifier (the VCP profile rule starts in 2026).",
+  "params": {},
+  "expected_rule_ids": [
+    "CORE-13"
+  ]
+}

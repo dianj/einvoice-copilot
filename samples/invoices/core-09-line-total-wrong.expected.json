@@ -1,7 +1,8 @@
 {
-  "description": "The document line total is 10.00 too high.",
+  "description": "The document line total is 10.00 too high, so the total without VAT no longer follows from it.",
   "params": {},
   "expected_rule_ids": [
-    "CORE-09"
+    "CORE-09",
+    "CORE-18"
   ]
 }

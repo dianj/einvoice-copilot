@@ -1,0 +1,7 @@
+{
+  "description": "Credit transfer to an IBAN with wrong check digits.",
+  "params": {},
+  "expected_rule_ids": [
+    "VD-08"
+  ]
+}

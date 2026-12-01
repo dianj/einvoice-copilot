@@ -1,0 +1,7 @@
+{
+  "description": "Made by software for VCP v1.4: the old profile identifier.",
+  "params": {},
+  "expected_rule_ids": [
+    "VD-10"
+  ]
+}

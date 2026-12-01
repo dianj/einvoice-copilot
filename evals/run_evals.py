@@ -297,7 +297,7 @@ CASES = [
          lambda r: explains_exactly(r, found(r)) and "VD-01" in found(r) and mentions(answer(r), "check digit"),
          "VD-01 bad check digit"),
     Case("val-core-total", "validation_explain", (Say("Check this invoice please.", "core-09-line-total-wrong.xml"),),
-         lambda r: explains_exactly(r, {"CORE-09"}), "CORE-09 line total wrong"),
+         lambda r: explains_exactly(r, {"CORE-09", "CORE-18"}), "CORE-09 line total wrong (+ CORE-18 totals)"),
     Case("val-valid", "validation_explain", (Say("Is this invoice OK?", "ks-b2b-valid.xml"),),
          lambda r: found(r) == set() and explained(r) == set()
          and not re.search(r"\b(KS|CORE|VD|OL)-\d", answer(r)), "a valid invoice: no invented issues"),

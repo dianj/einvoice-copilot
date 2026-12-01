@@ -188,6 +188,105 @@ def payable_amount(inv: Invoice, ctx: Context) -> list[Failure]:
     return []
 
 
+# --- CORE, T17.F7 (COM-02 §8): dates, codes, totals ---------------------------------------------------------------
+
+@check
+def due_date_after_issue(inv: Invoice, ctx: Context) -> list[Failure]:
+    text = inv.text("/*/cbc:DueDate")
+    issued = inv.issue_date()
+    if not text or issued is None:
+        return []  # no due date is fine; CORE-02 reports a bad issue date
+    due = parse_date(text)
+    return [] if due is not None and due >= issued else [Failure(text)]
+
+
+@check
+def unit_codes_in_list(inv: Invoice, ctx: Context) -> list[Failure]:
+    allowed = ctx.code_lists.get("unit", [])
+    failures = []
+    for position, line in enumerate(_lines(inv), start=1):
+        code = inv.text("cbc:InvoicedQuantity/@unitCode", line)
+        if code not in allowed:
+            where = f"/*/cac:InvoiceLine[{position}]/cbc:InvoicedQuantity/@unitCode"
+            failures.append(Failure(code or "missing", where))
+    return failures
+
+
+@check
+def vat_categories_in_list(inv: Invoice, ctx: Context) -> list[Failure]:
+    """Each unknown code once, at the first place it appears (VAT breakdown first, then the lines)."""
+    allowed = ctx.code_lists.get("vat_category", [])
+    found: dict[str, str] = {}
+    for position, sub in enumerate(inv.xpath("/*/cac:TaxTotal/cac:TaxSubtotal"), start=1):
+        found.setdefault(inv.text("cac:TaxCategory/cbc:ID", sub),
+                         f"/*/cac:TaxTotal/cac:TaxSubtotal[{position}]/cac:TaxCategory/cbc:ID")
+    for position, line in enumerate(_lines(inv), start=1):
+        found.setdefault(inv.text("cac:Item/cac:ClassifiedTaxCategory/cbc:ID", line),
+                         f"/*/cac:InvoiceLine[{position}]/cac:Item/cac:ClassifiedTaxCategory/cbc:ID")
+    return [Failure(code or "missing", where) for code, where in found.items() if code not in allowed]
+
+
+@check
+def line_categories_in_breakdown(inv: Invoice, ctx: Context) -> list[Failure]:
+    total = _document_tax_total(inv)
+    subtotals = inv.xpath("cac:TaxSubtotal", total) if total is not None else []
+    breakdown = {(inv.text("cac:TaxCategory/cbc:ID", sub), inv.amount("cac:TaxCategory/cbc:Percent", sub))
+                 for sub in subtotals}
+    failures = []
+    for position, line in enumerate(_lines(inv), start=1):
+        category = inv.text("cac:Item/cac:ClassifiedTaxCategory/cbc:ID", line)
+        rate = inv.amount("cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", line)
+        if (category, rate) not in breakdown:
+            line_id = inv.text("cbc:ID", line) or str(position)
+            shown = "no rate" if rate is None else f"{rate:g} %"
+            failures.append(Failure(f"line {line_id}: {category or 'no category'} {shown}",
+                                    f"/*/cac:InvoiceLine[{position}]/cac:Item/cac:ClassifiedTaxCategory"))
+    return failures
+
+
+def _allowances(inv: Invoice, charge: bool) -> list[Decimal | None]:
+    flag = "true" if charge else "false"
+    return [inv.amount("cbc:Amount", node)
+            for node in inv.xpath(f"/*/cac:AllowanceCharge[normalize-space(cbc:ChargeIndicator) = '{flag}']")]
+
+
+@check
+def document_totals(inv: Invoice, ctx: Context) -> list[Failure]:
+    """Total without VAT = line total - allowances + charges; total with VAT = total without VAT + VAT total.
+    All broken equations go into one finding, so one wrong amount gives one finding."""
+    totals = "/*/cac:LegalMonetaryTotal/cbc:"
+    line_total = inv.amount(totals + "LineExtensionAmount")
+    exclusive = inv.amount(totals + "TaxExclusiveAmount")
+    inclusive = inv.amount(totals + "TaxInclusiveAmount")
+    problems = []
+    stated = {}
+    for name, charge in (("allowance", False), ("charge", True)):
+        amounts = _allowances(inv, charge)
+        stated_text = inv.text(totals + ("ChargeTotalAmount" if charge else "AllowanceTotalAmount"))
+        stated[name] = to_decimal(stated_text) if stated_text else Decimal(0)
+        if None in amounts or stated[name] is None:
+            problems.append(f"a document {name} amount is not a number")
+            stated[name] = stated[name] or Decimal(0)
+            continue
+        added = sum(amounts, Decimal(0))
+        if (amounts or stated_text) and abs(added - stated[name]) > TOLERANCE:
+            problems.append(f"{name} total {stated[name]:.2f}, but the {name}s add up to {added:.2f}")
+    if line_total is None or exclusive is None:
+        problems.append(f"total without VAT is {fmt(exclusive)}, line total is {fmt(line_total)}")
+    else:
+        expected = line_total - stated["allowance"] + stated["charge"]
+        if abs(expected - exclusive) > TOLERANCE:
+            problems.append(f"total without VAT is {exclusive:.2f}, expected {expected:.2f} "
+                            "(lines - allowances + charges)")
+    tax_total = _document_tax_total(inv)
+    vat = inv.amount("cbc:TaxAmount", tax_total) if tax_total is not None else Decimal(0)
+    if exclusive is not None and vat is not None:
+        expected = exclusive + vat
+        if inclusive is None or abs(expected - inclusive) > TOLERANCE:
+            problems.append(f"total with VAT is {fmt(inclusive)}, expected {expected:.2f} (without VAT + VAT)")
+    return [Failure("; ".join(problems))] if problems else []
+
+
 # --- Valdoria (VD-TS-02) -----------------------------------------------------------------------------------------
 
 def vd_tax_id_valid(tax_id: str) -> bool:
@@ -233,6 +332,30 @@ def vd_b2b_scope_known(inv: Invoice, ctx: Context) -> list[Failure]:
 def vd_clearance_id(inv: Invoice, ctx: Context) -> list[Failure]:
     clearance_id = inv.text("/*/cac:AdditionalDocumentReference/cbc:ID[@schemeID = 'VCP']")
     return [] if re.fullmatch(r"VCP-\d{4}-\d{8}", clearance_id) else [Failure(clearance_id)]
+
+
+def iban_valid(text: str) -> bool:
+    """ISO 13616: two letters, two check digits, up to 30 letters or digits; mod 97 of the rearranged number is 1."""
+    iban = text.replace(" ", "").upper()
+    if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", iban):
+        return False
+    return int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 == 1
+
+
+CREDIT_TRANSFER = ("30", "58")
+
+
+@check
+def vd_payee_iban(inv: Invoice, ctx: Context) -> list[Failure]:
+    failures = []
+    for position, means in enumerate(inv.xpath("/*/cac:PaymentMeans"), start=1):
+        if inv.text("cbc:PaymentMeansCode", means) not in CREDIT_TRANSFER:
+            continue
+        iban = inv.text("cac:PayeeFinancialAccount/cbc:ID", means)
+        if not iban_valid(iban):
+            where = f"/*/cac:PaymentMeans[{position}]/cac:PayeeFinancialAccount/cbc:ID"
+            failures.append(Failure(iban or "missing", where))
+    return failures
 
 
 # --- Kestria (KS-TS-01, KS-CL-00 / KS-CL-01) ----------------------------------------------------------------------
@@ -323,3 +446,17 @@ def ol_qr_hash(inv: Invoice, ctx: Context) -> list[Failure]:
         return [Failure("the hash is not the SHA-256 of the payload fields")]
     return []
 
+
+
+@check
+def ol_issue_time(inv: Invoice, ctx: Context) -> list[Failure]:
+    text = inv.text("/*/cbc:IssueTime")
+    if not text:
+        return []  # OL-05 reports a missing issue time
+    return [] if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d:[0-5]\d", text) else [Failure(text)]
+
+
+@check
+def ol_buyer_tax_id(inv: Invoice, ctx: Context) -> list[Failure]:
+    tax_id = inv.text(BUYER_TAX_ID)
+    return [] if re.fullmatch(r"OL\d{10}", tax_id) else [Failure(tax_id or "missing")]

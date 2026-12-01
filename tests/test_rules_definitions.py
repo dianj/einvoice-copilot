@@ -17,9 +17,12 @@ def ids(rules):
     return {r.id for r in rules}
 
 
-def test_e2_scope_of_about_thirty_rules():
+def test_the_spec_target_of_44_rules_without_numbering_gaps():
     counts = {country: len(s.rules) for country, s in RULES.sets.items()}
-    assert counts == {"CORE": 12, "VD": 7, "KS": 6, "OL": 5}
+    assert counts == {"CORE": 18, "VD": 10, "KS": 8, "OL": 8}
+    for country, rule_set in RULES.sets.items():
+        numbers = sorted(int(r.id.rsplit("-", 1)[1]) for r in rule_set.rules)
+        assert numbers == list(range(1, len(numbers) + 1)), country
 
 
 @pytest.mark.parametrize("rule_id", sorted(r.id for r in RULES.all if r.check_type == "xpath"))

@@ -16,7 +16,7 @@ lang: en
 
 ## 1. Profile scope
 This profile defines the structured invoice exchanged over KesNet from 1 September 2024. It builds on the Core Invoice
-Model (COM-02) in UBL 2.1 syntax and adds the Kestrian rules KS-01 to KS-06 below.
+Model (COM-02) in UBL 2.1 syntax and adds the Kestrian rules KS-01 to KS-08 below.
 
 ## 2. Participant identifiers
 The seller and the buyer are identified by their KesNet endpoint IDs, stated in `cac:Party/cbc:EndpointID` with
@@ -38,3 +38,8 @@ rate valid on the tax point date according to the Kestrian VAT code list in forc
 
 ## 6. Public-sector buyers
 An invoice to a public-sector buyer states the buyer reference in `cbc:BuyerReference` (rule KS-06).
+
+## 7. Profile identifier and exemptions
+Every KesNet invoice states the profile identifier `urn:cim:1.0#kesnet:3` in `cbc:CustomizationID`; the access
+points accept only invoices of this profile (rule KS-07). A VAT subtotal in category E (exempt) states why the supply
+is exempt in `cbc:TaxExemptionReason`, citing the exemption in the Kestrian VAT Act (rule KS-08).

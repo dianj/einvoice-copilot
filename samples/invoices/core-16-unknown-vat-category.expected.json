@@ -1,0 +1,7 @@
+{
+  "description": "Line 1 in VAT category 'X', which is not in UNCL 5305.",
+  "params": {},
+  "expected_rule_ids": [
+    "CORE-16"
+  ]
+}

@@ -17,7 +17,7 @@ def client():
 def test_health_reports_counts_and_an_unreachable_llm(client):
     data = client.get("/api/health").json()
     assert data["status"] == "ok" and data["llm"]["reachable"] is False
-    assert data["corpus"]["documents"] == 14 and data["rules"]["count"] == 30  # the test-only doc is not loaded
+    assert data["corpus"]["documents"] == 14 and data["rules"]["count"] == 44  # the test-only doc is not loaded
     assert data["today"] == "2026-05-15"
 
 
@@ -53,7 +53,7 @@ def test_corpus_list_and_one_document(client):
 
 def test_rules_for_an_invoice(client):
     everything = client.get("/api/rules").json()
-    assert len(everything["rules"]) == 30 and everything["code_lists"]["invoice_type"] == ["380", "381"]
+    assert len(everything["rules"]) == 44 and everything["code_lists"]["invoice_type"] == ["380", "381"]
     cleared = client.get("/api/rules", params={"country": "VD", "as_of": "2026-02-01", "stage": "cleared"}).json()
     assert "VD-09" in {r["id"] for r in cleared["rules"]}
     orlavia = client.get("/api/rules", params={"country": "OL", "transaction_type": "B2C"}).json()

@@ -5,6 +5,9 @@ code_lists:
   invoice_type: ["380", "381"]
   # A subset of ISO 4217 plus the Kestrian krona (KSK), which is fictional.
   currency: [EUR, USD, GBP, CHF, SEK, NOK, DKK, PLN, CZK, HUF, RON, JPY, KSK]
+  # A subset of UN/ECE Recommendation 20 (units of measure) and of UNCL 5305 (VAT category codes), COM-02 §8.
+  unit: [C62, H87, EA, SET, KGM, GRM, TNE, LTR, MTR, MTK, MTQ, KMT, HUR, DAY, WEE, MON, ANN, KWH, MWH]
+  vat_category: [S, AA, Z, E, AE, K, G, O]
 
 rules:
   - id: CORE-01
@@ -142,3 +145,71 @@ rules:
     message: The credit note does not reference the invoice it corrects.
     fix_hint: Add cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID with the original invoice number.
     doc_ref: [COM-02 §6]
+
+  - id: CORE-13
+    title: The invoice names the CIM as its specification
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2024-01-01
+    check: "xpath:starts-with(normalize-space(/*/cbc:CustomizationID), 'urn:cim:1.0')"
+    location: /*/cbc:CustomizationID
+    message: "The specification identifier '{value}' does not start with urn:cim:1.0."
+    fix_hint: Set cbc:CustomizationID to urn:cim:1.0 or to the national profile built on it, such as urn:cim:1.0#vcp:2.1.
+    doc_ref: [COM-02 §8]
+
+  - id: CORE-14
+    title: The due date is a date on or after the issue date
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2024-01-01
+    check: python:due_date_after_issue
+    location: /*/cbc:DueDate
+    message: "The due date '{value}' is not a date in the form YYYY-MM-DD on or after the issue date."
+    fix_hint: Write the due date as YYYY-MM-DD, no earlier than cbc:IssueDate, or leave it out.
+    doc_ref: [COM-02 §8]
+
+  - id: CORE-15
+    title: Units of measure are in the code list
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2024-01-01
+    check: python:unit_codes_in_list
+    location: /*/cac:InvoiceLine/cbc:InvoicedQuantity/@unitCode
+    message: "Unit code '{value}' is not in the CIM unit list (UN/ECE Recommendation 20)."
+    fix_hint: Use a UN/ECE Recommendation 20 code, for example C62 (one), KGM (kilogram) or HUR (hour).
+    doc_ref: [COM-02 §8]
+
+  - id: CORE-16
+    title: VAT category codes are in the code list
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2024-01-01
+    check: python:vat_categories_in_list
+    location: /*/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:ID
+    message: "VAT category code '{value}' is not in the CIM list (UNCL 5305)."
+    fix_hint: Use S (standard), AA (reduced), Z (zero rated), E (exempt), AE (reverse charge), K, G or O.
+    doc_ref: [COM-02 §8]
+
+  - id: CORE-17
+    title: Each line's VAT category and rate appear in the VAT breakdown
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2024-01-01
+    check: python:line_categories_in_breakdown
+    location: /*/cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory
+    message: "{value} has no matching VAT subtotal."
+    fix_hint: Give the line the category and rate of one of the VAT subtotals, or add the missing subtotal.
+    doc_ref: [COM-02 §8]
+
+  - id: CORE-18
+    title: Document totals follow from the lines, allowances, charges and VAT
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2024-01-01
+    check: python:document_totals
+    location: /*/cac:LegalMonetaryTotal
+    message: "The document totals do not add up: {value}."
+    fix_hint: >-
+      Total without VAT = line total - allowances + charges; total with VAT = total without VAT + VAT total;
+      the allowance and charge totals are the sums of the document-level allowances and charges.
+    doc_ref: [COM-02 §8]

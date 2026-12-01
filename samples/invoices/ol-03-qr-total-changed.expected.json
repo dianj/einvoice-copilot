@@ -3,6 +3,7 @@
   "params": {},
   "expected_rule_ids": [
     "CORE-11",
+    "CORE-18",
     "OL-03"
   ]
 }

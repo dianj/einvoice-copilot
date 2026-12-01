@@ -1,0 +1,7 @@
+{
+  "description": "An exempt (E, 0 %) line without an exemption reason.",
+  "params": {},
+  "expected_rule_ids": [
+    "KS-08"
+  ]
+}

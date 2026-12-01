@@ -1,0 +1,7 @@
+{
+  "description": "Only the CIM identifier, not the KesNet profile.",
+  "params": {},
+  "expected_rule_ids": [
+    "KS-07"
+  ]
+}

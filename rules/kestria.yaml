@@ -1,5 +1,5 @@
 # Kestria (post-audit, KesNet four-corner network). Rules from the KesNet invoice profile v3 (KS-TS-01) and the
-# VAT code list in force (KS-CL-00 / KS-CL-01). KS-07 and KS-08 are planned.
+# VAT code list in force (KS-CL-00 / KS-CL-01).
 country: KS
 code_lists: {}
 
@@ -73,3 +73,27 @@ rules:
     message: The invoice to a public-sector buyer has no buyer reference.
     fix_hint: Add cbc:BuyerReference with the order or commitment number given by the public buyer.
     doc_ref: [KS-TS-01 §6]
+
+  - id: KS-07
+    title: The invoice names the KesNet profile v3
+    severity: error
+    applies_to: [B2B, B2G]
+    effective_from: 2024-09-01
+    check: "xpath:normalize-space(/*/cbc:CustomizationID) = 'urn:cim:1.0#kesnet:3'"
+    location: /*/cbc:CustomizationID
+    message: "The specification identifier '{value}' is not the KesNet profile urn:cim:1.0#kesnet:3."
+    fix_hint: Set cbc:CustomizationID to urn:cim:1.0#kesnet:3; the access points route invoices by this profile.
+    doc_ref: [KS-TS-01 §7]
+
+  - id: KS-08
+    title: Exempt VAT subtotals state an exemption reason
+    severity: error
+    applies_to: [B2B, B2G]
+    effective_from: 2024-09-01
+    check: >-
+      xpath:count(/*/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory[cbc:ID = 'E'
+      and normalize-space(cbc:TaxExemptionReason) = '']) = 0
+    location: /*/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason
+    message: A VAT subtotal in category E (exempt) does not state why the supply is exempt.
+    fix_hint: Add cbc:TaxExemptionReason to the exempt category, citing the exemption in the Kestrian VAT Act.
+    doc_ref: [KS-TS-01 §7]

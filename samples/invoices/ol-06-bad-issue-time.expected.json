@@ -1,0 +1,7 @@
+{
+  "description": "Issue time written as 10.15.",
+  "params": {},
+  "expected_rule_ids": [
+    "OL-06"
+  ]
+}

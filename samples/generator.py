@@ -51,6 +51,7 @@ class Line:
     category: str
     percent: Decimal
     exemption_reason: str | None = None
+    unit: str = "C62"                            # UN/ECE Rec 20: C62 = one (unit)
 
 
 @dataclass
@@ -74,6 +75,11 @@ class Spec:
     clearance_id: str | None = None              # Valdoria, cleared invoices
     qr: bool = False                             # Orlavia QR payload
     prepaid: Decimal = Decimal(0)
+    customization: str = "urn:cim:1.0"          # the countries' templates set their national profile
+    due_date: str | None = None
+    payment_code: str | None = None              # UNCL 4461: 58 = SEPA credit transfer, 30 = credit transfer
+    payment_iban: str | None = None
+    allowance: Decimal | None = None             # one document-level allowance on the first line's VAT category
 
 
 def sub(parent, tag, text=None, **attrs):
@@ -103,18 +109,26 @@ def build(spec: Spec) -> etree._Element:
     for line, net in zip(spec.lines, nets, strict=True):
         key = (line.category, line.percent, line.exemption_reason)
         groups[key] = groups.get(key, Decimal(0)) + net
+    allowance = spec.allowance or Decimal(0)
+    if spec.allowance:
+        first = spec.lines[0]
+        groups[(first.category, first.percent, first.exemption_reason)] -= allowance
     taxes = {key: money(taxable * key[1] / 100) for key, taxable in groups.items()}
     line_total = sum(nets, Decimal(0))
+    exclusive = line_total - allowance
     vat_total = sum(taxes.values(), Decimal(0))
-    inclusive = line_total + vat_total
+    inclusive = exclusive + vat_total
 
     root = etree.Element(INV + "Invoice", nsmap={None: NS["inv"], "cac": NS["cac"], "cbc": NS["cbc"]})
     sub(root, CBC + "UBLVersionID", "2.1")
-    sub(root, CBC + "CustomizationID", "urn:cim:1.0")
+    if spec.customization:
+        sub(root, CBC + "CustomizationID", spec.customization)
     sub(root, CBC + "ID", spec.number)
     sub(root, CBC + "IssueDate", spec.issue_date)
     if spec.issue_time is not None:
         sub(root, CBC + "IssueTime", spec.issue_time)
+    if spec.due_date is not None:
+        sub(root, CBC + "DueDate", spec.due_date)
     sub(root, CBC + "InvoiceTypeCode", spec.type_code)
     for note in spec.notes:
         sub(root, CBC + "Note", note)
@@ -142,6 +156,21 @@ def build(spec: Spec) -> etree._Element:
         else None
     party(root, "AccountingSupplierParty", spec.seller)
     party(root, "AccountingCustomerParty", spec.buyer)
+    if spec.payment_code:
+        means = sub(root, CAC + "PaymentMeans")
+        sub(means, CBC + "PaymentMeansCode", spec.payment_code)
+        if spec.payment_iban:
+            sub(sub(means, CAC + "PayeeFinancialAccount"), CBC + "ID", spec.payment_iban)
+    if spec.allowance:
+        first = spec.lines[0]
+        charge = sub(root, CAC + "AllowanceCharge")
+        sub(charge, CBC + "ChargeIndicator", "false")
+        sub(charge, CBC + "AllowanceChargeReason", "Volume discount")
+        sub(charge, CBC + "Amount", f"{allowance:.2f}", currencyID=cur)
+        category = sub(charge, CAC + "TaxCategory")
+        sub(category, CBC + "ID", first.category)
+        sub(category, CBC + "Percent", f"{first.percent:g}")
+        sub(sub(category, CAC + "TaxScheme"), CBC + "ID", "VAT")
 
     tax_total = sub(root, CAC + "TaxTotal")
     sub(tax_total, CBC + "TaxAmount", f"{vat_total:.2f}", currencyID=cur)
@@ -161,8 +190,10 @@ def build(spec: Spec) -> etree._Element:
 
     totals = sub(root, CAC + "LegalMonetaryTotal")
     sub(totals, CBC + "LineExtensionAmount", f"{line_total:.2f}", currencyID=cur)
-    sub(totals, CBC + "TaxExclusiveAmount", f"{line_total:.2f}", currencyID=cur)
+    sub(totals, CBC + "TaxExclusiveAmount", f"{exclusive:.2f}", currencyID=cur)
     sub(totals, CBC + "TaxInclusiveAmount", f"{inclusive:.2f}", currencyID=cur)
+    if spec.allowance:
+        sub(totals, CBC + "AllowanceTotalAmount", f"{allowance:.2f}", currencyID=cur)
     if spec.prepaid:
         sub(totals, CBC + "PrepaidAmount", f"{spec.prepaid:.2f}", currencyID=cur)
     sub(totals, CBC + "PayableAmount", f"{inclusive - spec.prepaid:.2f}", currencyID=cur)
@@ -170,7 +201,7 @@ def build(spec: Spec) -> etree._Element:
     for number, (line, net) in enumerate(zip(spec.lines, nets, strict=True), start=1):
         node = sub(root, CAC + "InvoiceLine")
         sub(node, CBC + "ID", number)
-        sub(node, CBC + "InvoicedQuantity", f"{line.quantity:g}", unitCode="C62")
+        sub(node, CBC + "InvoicedQuantity", f"{line.quantity:g}", unitCode=line.unit)
         sub(node, CBC + "LineExtensionAmount", f"{net:.2f}", currencyID=cur)
         item = sub(node, CAC + "Item")
         sub(item, CBC + "Name", line.item)
@@ -186,6 +217,15 @@ def build(spec: Spec) -> etree._Element:
 
 
 # --- Country templates ------------------------------------------------------------------------------------------
+
+def iban(country: str, bban: str) -> str:
+    """An IBAN with correct ISO 13616 check digits for a (fictional) country code and account number."""
+    number = int("".join(str(int(c, 36)) for c in bban + country + "00"))
+    return f"{country}{98 - number % 97:02d}{bban}"
+
+
+VD_IBAN = iban("VD", "ARVB0001204417")
+
 
 class Templates:
     """Valid invoices per country; the random generator only picks quantities and prices."""
@@ -203,6 +243,7 @@ class Templates:
         return Spec(number=f"INV-{year}-{self.rng.randint(1, 999999):06d}", issue_date=issue_date, currency="EUR",
                     seller=Party("Arvenna Tools Ltd", "VD123456789"),
                     buyer=Party("Morrow Logistics Ltd", "VD987654322"),
+                    customization="urn:cim:1.0#vcp:2.1", payment_code="58", payment_iban=VD_IBAN,
                     lines=[self._line("Torque wrench set", "S", 20), self._line("Safety gloves (box)", "S", 20)])
 
     def kestria(self, issue_date="2026-03-05") -> Spec:
@@ -210,11 +251,12 @@ class Templates:
         return Spec(number=f"KN-{self.rng.randint(10000, 99999)}", issue_date=issue_date, currency="KSK",
                     seller=Party("Lunden Bakehouse AB", "KS12345678", endpoint="ks-ap-12345678"),
                     buyer=Party("Harbour Grocers AB", "KS87654321", endpoint="ks-ap-87654321"),
+                    customization="urn:cim:1.0#kesnet:3",
                     lines=[self._line("Rye bread (crate)", "AA", reduced), self._line("Delivery service", "S", 25)])
 
     def orlavia(self, issue_date="2026-05-04") -> Spec:
         return Spec(number=f"OR/{issue_date[:4]}/{self.rng.randint(1000, 9999)}", issue_date=issue_date,
-                    issue_time="10:15:00", currency="EUR", qr=True,
+                    issue_time="10:15:00", currency="EUR", qr=True, customization="urn:cim:1.0#orts:2",
                     seller=Party("Pellam Coffee Roasters", "OL1234567890"),
                     buyer=Party("Corvel Hotels", "OL0987654321"),
                     lines=[self._line("Espresso beans 1 kg", "S", 18), self._line("Grinder service", "S", 18)])
@@ -244,6 +286,17 @@ def bump(path: str, delta: str):
     return mutate
 
 
+def set_text(root, path: str, text: str):
+    find(root, path).text = text
+
+
+def with_line(spec: Spec, index: int, **changes) -> Spec:
+    spec = copy.deepcopy(spec)
+    for key, value in changes.items():
+        setattr(spec.lines[index], key, value)
+    return spec
+
+
 def edit(spec: Spec, **changes) -> Spec:
     spec = copy.deepcopy(spec)
     for key, value in changes.items():
@@ -268,7 +321,8 @@ def samples(seed: int) -> list[Sample]:
         Sample("vd-b2b-valid", "Valdoria B2B invoice after 1 July 2026, before clearance.", vd(), []),
         Sample("vd-b2b-large-h1-valid", "Valdoria B2B, March 2026, large taxpayer.", vd("2026-03-16"), [], large),
         Sample("vd-b2g-cleared-valid", "Valdoria B2G invoice after clearance, with its Clearance ID.",
-               edit(vd("2026-02-10"), clearance_id=clearance), [], {"transaction_type": "B2G", **cleared}),
+               edit(vd("2026-02-10"), clearance_id=clearance, due_date="2026-03-12"), [],
+               {"transaction_type": "B2G", **cleared}),
         Sample("vd-credit-note-cleared-valid", "Valdoria credit note referencing the invoice and its Clearance ID.",
                valdoria_credit_note(), [], cleared),
         Sample("ks-b2b-valid", "Kestria B2B in KSK, reduced rate 10 % after 1 March 2026.", ks(), []),
@@ -301,11 +355,13 @@ def samples(seed: int) -> list[Sample]:
         Sample("core-07-no-lines", "An invoice without lines.", edit(ks(), lines=[]), ["CORE-07"]),
         Sample("core-08-line-quantity-wrong", "Line 2: quantity changed after the amount was computed.",
                ks(), ["CORE-08"], mutate=bump("/*/cac:InvoiceLine[2]/cbc:InvoicedQuantity", "1")),
-        Sample("core-09-line-total-wrong", "The document line total is 10.00 too high.", ks(), ["CORE-09"],
-               mutate=bump("/*/cac:LegalMonetaryTotal/cbc:LineExtensionAmount", "10")),
-        Sample("core-10-vat-subtotal-wrong", "A VAT subtotal (and the VAT total) are 1.00 too high.", ol(),
-               ["CORE-10"], mutate=lambda root: [bump("/*/cac:TaxTotal/cac:TaxSubtotal[1]/cbc:TaxAmount", "1")(root),
-                                                 bump("/*/cac:TaxTotal/cbc:TaxAmount", "1")(root)]),
+        Sample("core-09-line-total-wrong",
+               "The document line total is 10.00 too high, so the total without VAT no longer follows from it.",
+               ks(), ["CORE-09", "CORE-18"], mutate=bump("/*/cac:LegalMonetaryTotal/cbc:LineExtensionAmount", "10")),
+        Sample("core-10-vat-subtotal-wrong", "A VAT subtotal is 1.00 too high for its rate; the totals add it up.",
+               ks(), ["CORE-10"], mutate=lambda root: [bump(path, "1")(root) for path in (
+                   "/*/cac:TaxTotal/cac:TaxSubtotal[1]/cbc:TaxAmount", "/*/cac:TaxTotal/cbc:TaxAmount",
+                   "/*/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount", "/*/cac:LegalMonetaryTotal/cbc:PayableAmount")]),
         Sample("core-11-payable-wrong", "The amount due ignores the prepayment.",
                edit(ks(), prepaid=Decimal("50.00")), ["CORE-11"],
                mutate=bump("/*/cac:LegalMonetaryTotal/cbc:PayableAmount", "50")),
@@ -353,11 +409,49 @@ def samples(seed: int) -> list[Sample]:
         Sample("ol-01-bad-tax-id", "Seller tax ID with a Valdorian prefix but country set to Orlavia.",
                edit(ol(), seller=Party("Pellam Coffee Roasters", "VD123456789")), ["OL-01"], {"country": "OL"}),
         Sample("ol-02-no-qr", "No QR payload.", edit(ol(), qr=False), ["OL-02"]),
-        Sample("ol-03-qr-total-changed", "Total changed after the QR payload was printed.", ol(), ["CORE-11",
-               "OL-03"], mutate=bump("/*/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount", "5")),
+        Sample("ol-03-qr-total-changed", "Total changed after the QR payload was printed.", ol(),
+               ["CORE-11", "CORE-18", "OL-03"], mutate=bump("/*/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount", "5")),
         Sample("ol-04-self-billing-no-agreement", "Self-billed invoice without a self-billing agreement.",
                edit(ol(), type_code="389"), ["OL-04"]),
         Sample("ol-05-no-issue-time", "No issue time.", edit(ol(), issue_time=None), ["OL-05"]),
+
+
+        # T17.F7 (after the others, so the random amounts of the older samples stay the same)
+        Sample("ks-allowance-valid", "Kestria invoice with a document-level discount and a due date.",
+               edit(ks(), allowance=Decimal("15.00"), due_date="2026-04-04"), []),
+        Sample("core-13-no-customization-id",
+               "Valdoria, November 2025: no specification identifier (the VCP profile rule starts in 2026).",
+               edit(vd("2025-11-03"), customization=None), ["CORE-13"]),
+        Sample("core-14-due-before-issue", "Due date four days before the issue date.",
+               edit(ks(), due_date="2026-03-01"), ["CORE-14"]),
+        Sample("core-15-unknown-unit", "Line 2 counted in 'PCS', which is not a UN/ECE Recommendation 20 code.",
+               with_line(ks(), 1, unit="PCS"), ["CORE-15"]),
+        Sample("core-16-unknown-vat-category", "Line 1 in VAT category 'X', which is not in UNCL 5305.",
+               with_line(vd(), 0, category="X"), ["CORE-16"]),
+        Sample("core-17-line-rate-not-in-breakdown", "Line 2 says 9 %, but the VAT breakdown has only 18 %.", ol(),
+               ["CORE-17"], mutate=lambda root: set_text(
+                   root, "/*/cac:InvoiceLine[2]/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", "9")),
+        Sample("core-18-allowance-not-deducted",
+               "A 15.00 discount is stated, but the total without VAT still equals the line total.",
+               edit(ks(), allowance=Decimal("15.00")), ["CORE-18"],
+               mutate=lambda root: set_text(root, "/*/cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount",
+                                            find(root, "/*/cac:LegalMonetaryTotal/cbc:LineExtensionAmount").text)),
+        Sample("vd-07-b2g-no-due-date", "Invoice to a public-sector buyer without a due date.", vd(), ["VD-07"],
+               {"transaction_type": "B2G"}),
+        Sample("vd-08-bad-iban", "Credit transfer to an IBAN with wrong check digits.",
+               edit(vd(), payment_iban="VD" + ("00" if VD_IBAN[2:4] != "00" else "01") + VD_IBAN[4:]), ["VD-08"]),
+        Sample("vd-10-old-profile", "Made by software for VCP v1.4: the old profile identifier.",
+               edit(vd(), customization="urn:cim:1.0#vcp:1.4"), ["VD-10"]),
+        Sample("ks-07-no-national-profile", "Only the CIM identifier, not the KesNet profile.",
+               edit(ks(), customization="urn:cim:1.0"), ["KS-07"]),
+        Sample("ks-08-exempt-no-reason", "An exempt (E, 0 %) line without an exemption reason.",
+               edit(ks(), lines=ks().lines[:1] + [Line("Bread for a food bank", Decimal(5), Decimal("9.00"), "E",
+                                                       Decimal(0))]), ["KS-08"]),
+        Sample("ol-06-bad-issue-time", "Issue time written as 10.15.", edit(ol(), issue_time="10.15"), ["OL-06"]),
+        Sample("ol-07-foreign-buyer-tax-id", "Business buyer with a Valdorian tax ID.",
+               edit(ol(), buyer=Party("Corvel Hotels", "VD987654322")), ["OL-07"]),
+        Sample("ol-08-old-profile", "An old ORTS profile identifier.",
+               edit(ol(), customization="urn:cim:1.0#orts:1"), ["OL-08"]),
     ]
     s.append(Sample("xml-00-malformed", "Not well-formed XML (cut off).", None, ["XML-00"],
                     raw=b'<?xml version="1.0"?>\n<Invoice xmlns="' + NS["inv"].encode() + b'"><cbc:ID>1'))

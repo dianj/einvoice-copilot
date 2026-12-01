@@ -1,0 +1,7 @@
+{
+  "description": "Business buyer with a Valdorian tax ID.",
+  "params": {},
+  "expected_rule_ids": [
+    "OL-07"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "description": "A 15.00 discount is stated, but the total without VAT still equals the line total.",
+  "params": {},
+  "expected_rule_ids": [
+    "CORE-18"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "description": "Kestria invoice with a document-level discount and a due date.",
+  "params": {},
+  "expected_rule_ids": []
+}

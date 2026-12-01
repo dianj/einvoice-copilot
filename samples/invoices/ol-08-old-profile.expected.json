@@ -1,0 +1,7 @@
+{
+  "description": "An old ORTS profile identifier.",
+  "params": {},
+  "expected_rule_ids": [
+    "OL-08"
+  ]
+}

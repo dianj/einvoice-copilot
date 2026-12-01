@@ -1,5 +1,4 @@
 # Orlavia (real-time reporting, ORTS). Rules from the ORTS reporting specification v2 (OL-TS-01).
-# OL-06 to OL-08 are planned.
 country: OL
 code_lists:
   invoice_type: ["389"]   # self-billing, allowed only with a self-billing agreement (OL-04)
@@ -61,3 +60,36 @@ rules:
     message: The invoice has no issue time, so the ORTS reporting deadline cannot be checked.
     fix_hint: Add cbc:IssueTime (hh:mm:ss, Orlavian local time).
     doc_ref: [OL-TS-01 §3]
+
+  - id: OL-06
+    title: The issue time is a valid time hh:mm:ss
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2025-01-01
+    check: python:ol_issue_time
+    location: /*/cbc:IssueTime
+    message: "The issue time '{value}' is not a time in the form hh:mm:ss."
+    fix_hint: Write the issue time as hh:mm:ss in Orlavian local time, for example 14:05:00.
+    doc_ref: [OL-TS-01 §7]
+
+  - id: OL-07
+    title: A business buyer has an Orlavian tax ID
+    severity: error
+    applies_to: [B2B, B2G]
+    effective_from: 2025-01-01
+    check: python:ol_buyer_tax_id
+    location: /*/cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme/cbc:CompanyID
+    message: "Buyer tax ID '{value}' is not an Orlavian tax ID (OL and ten digits)."
+    fix_hint: State the buyer's Orlavian tax ID, for example OL0987654321; invoices to consumers need none.
+    doc_ref: [OL-TS-01 §7]
+
+  - id: OL-08
+    title: The invoice names the ORTS profile v2
+    severity: error
+    applies_to: [B2B, B2G, B2C]
+    effective_from: 2025-01-01
+    check: "xpath:normalize-space(/*/cbc:CustomizationID) = 'urn:cim:1.0#orts:2'"
+    location: /*/cbc:CustomizationID
+    message: "The specification identifier '{value}' is not the ORTS profile urn:cim:1.0#orts:2."
+    fix_hint: Set cbc:CustomizationID to urn:cim:1.0#orts:2.
+    doc_ref: [OL-TS-01 §7]

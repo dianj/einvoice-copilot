@@ -1,5 +1,5 @@
 # Valdoria (clearance model, VCP). Rules from the VCP technical specification v2.1 (VD-TS-02).
-# VD-07, VD-08 and VD-10 are planned; the numbering follows the specification.
+# The numbering follows the specification (VD-07, VD-08 and VD-10 are in §9).
 country: VD
 code_lists: {}
 
@@ -76,6 +76,28 @@ rules:
     fix_hint: Set taxpayer_size to 'large' (turnover above EUR 10 million) or 'other' to know whether VCP clearance is mandatory.
     doc_ref: [VD-TS-02 §8]
 
+  - id: VD-07
+    title: A public-sector invoice states its due date
+    severity: error
+    applies_to: [B2G]
+    effective_from: 2026-01-01
+    check: "xpath:normalize-space(/*/cbc:DueDate) != ''"
+    location: /*/cbc:DueDate
+    message: The invoice to a public-sector buyer has no due date.
+    fix_hint: Add cbc:DueDate (YYYY-MM-DD) with the payment due date agreed with the public buyer.
+    doc_ref: [VD-TS-02 §9]
+
+  - id: VD-08
+    title: A credit transfer states a valid payee IBAN
+    severity: error
+    applies_to: [B2B, B2G]
+    effective_from: 2026-01-01
+    check: python:vd_payee_iban
+    location: /*/cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID
+    message: "The payee account '{value}' is not a valid IBAN (ISO 13616 check digits)."
+    fix_hint: State the IBAN of the account to pay into in cac:PayeeFinancialAccount/cbc:ID and check its two check digits.
+    doc_ref: [VD-TS-02 §9]
+
   - id: VD-09
     title: A cleared invoice carries a well-formed Clearance ID
     severity: error
@@ -87,3 +109,14 @@ rules:
     message: "The cleared invoice has no valid Clearance ID (found '{value}'; expected VCP-YYYY-NNNNNNNN)."
     fix_hint: Copy the Clearance ID returned by VCP into cac:AdditionalDocumentReference/cbc:ID with schemeID "VCP".
     doc_ref: [VD-TS-02 §6]
+
+  - id: VD-10
+    title: The invoice names the VCP profile v2.1
+    severity: error
+    applies_to: [B2B, B2G]
+    effective_from: 2026-01-01
+    check: "xpath:normalize-space(/*/cbc:CustomizationID) = 'urn:cim:1.0#vcp:2.1'"
+    location: /*/cbc:CustomizationID
+    message: "The specification identifier '{value}' is not the VCP profile urn:cim:1.0#vcp:2.1."
+    fix_hint: Set cbc:CustomizationID to urn:cim:1.0#vcp:2.1 (invoice software built for v1.4 must be updated).
+    doc_ref: [VD-TS-02 §9]

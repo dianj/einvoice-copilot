@@ -16,7 +16,7 @@ lang: en
 
 ## 1. Scope
 This specification describes the invoice content required for real-time reporting to ORTS. Invoices follow the Core
-Invoice Model (COM-02) in UBL 2.1 syntax with the Orlavian rules OL-01 to OL-05. The reporting deadline is set by
+Invoice Model (COM-02) in UBL 2.1 syntax with the Orlavian rules OL-01 to OL-08. The reporting deadline is set by
 decree (currently 24 hours from the time of issue).
 
 ## 2. Tax identification numbers
@@ -44,3 +44,9 @@ A self-billed invoice uses the invoice type code 389. It must reference the self
 ## 6. Responses
 ORTS acknowledges each report with a reporting reference. A report that is rejected must be corrected and sent again
 within the reporting deadline.
+
+## 7. Profile identifier, issue time format and business buyers
+Every invoice states the profile identifier `urn:cim:1.0#orts:2` in `cbc:CustomizationID` (rule OL-08). The issue
+time is a valid time of day written as hh:mm:ss, from 00:00:00 to 23:59:59 (rule OL-06). An invoice to a business or
+public-sector buyer states the buyer's Orlavian tax ID (OL followed by ten digits), which ORTS uses to report the
+purchase to the buyer (rule OL-07).

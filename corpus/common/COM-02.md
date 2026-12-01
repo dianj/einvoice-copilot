@@ -64,3 +64,17 @@ specifications may require further references, such as a clearance identifier.
 A national rule applies in addition to the CIM rules. Where a national specification and the CIM describe the same
 element, the stricter requirement applies. Each national specification lists the dates from which its rules apply;
 the CIM rules apply to all invoices issued from 1 January 2024.
+
+## 8. Profile, dates, codes and totals
+- `cbc:CustomizationID` names the specification the invoice follows. It starts with `urn:cim:1.0`; a national profile
+  adds its own part after `#`, for example `urn:cim:1.0#kesnet:3` (CORE-13).
+- A due date in `cbc:DueDate` is optional; when stated, it is written as YYYY-MM-DD and is not earlier than the issue
+  date (CORE-14).
+- The unit of each invoiced quantity (`unitCode`) comes from UN/ECE Recommendation 20; the CIM list is C62, H87, EA,
+  SET, KGM, GRM, TNE, LTR, MTR, MTK, MTQ, KMT, HUR, DAY, WEE, MON, ANN, KWH and MWH (CORE-15).
+- VAT category codes come from UNCL 5305: S (standard rate), AA (reduced rate), Z (zero rated), E (exempt), AE
+  (reverse charge), K (intra-community supply), G (export) and O (outside the scope of VAT) (CORE-16).
+- The VAT category and rate of every invoice line appear as one of the VAT subtotals (CORE-17).
+- The total without VAT equals the line total minus the document-level allowances plus the document-level charges, and
+  the total with VAT equals the total without VAT plus the VAT total; the allowance and charge totals are the sums of
+  the document-level allowances and charges (CORE-18).

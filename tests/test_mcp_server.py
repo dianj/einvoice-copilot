@@ -64,7 +64,7 @@ def test_compare_and_list_rules():
     assert all(p["doc_id"].startswith("KS-") for p in table["aspects"]["archiving"]["KS"])
     ids = [r["id"] for r in listed["rules"]]
     assert any(i.startswith("OL-") for i in ids) and not any(i.startswith(("VD-", "KS-")) for i in ids)
-    assert len(everything["rules"]) == 30
+    assert len(everything["rules"]) == 44
 
 
 def test_list_changes():

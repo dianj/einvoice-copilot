@@ -1,0 +1,9 @@
+{
+  "description": "Invoice to a public-sector buyer without a due date.",
+  "params": {
+    "transaction_type": "B2G"
+  },
+  "expected_rule_ids": [
+    "VD-07"
+  ]
+}

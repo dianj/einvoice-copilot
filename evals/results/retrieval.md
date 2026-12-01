@@ -5,58 +5,58 @@ A hit means one of the expected documents is among the top k passages.
 
 | Embedder | Ranking | hit@1 | hit@3 | hit@6 | MRR | Date-filter violations | Median ms |
 |---|---|---|---|---|---|---|---|
-| paraphrase-multilingual-MiniLM-L12-v2 | vector | 0.792 | 0.969 | 0.990 | 0.877 | 0 | 4.0 |
-| paraphrase-multilingual-MiniLM-L12-v2 | hybrid | 0.740 | 1.000 | 1.000 | 0.866 | 0 | 3.9 |
-| paraphrase-multilingual-mpnet-base-v2 | vector | 0.802 | 0.969 | 0.979 | 0.877 | 0 | 10.6 |
-| paraphrase-multilingual-mpnet-base-v2 | hybrid | 0.812 | 1.000 | 1.000 | 0.899 | 0 | 10.6 |
+| paraphrase-multilingual-MiniLM-L12-v2 | vector | 0.802 | 0.979 | 0.990 | 0.885 | 0 | 3.2 |
+| paraphrase-multilingual-MiniLM-L12-v2 | hybrid | 0.719 | 1.000 | 1.000 | 0.854 | 0 | 3.4 |
+| paraphrase-multilingual-mpnet-base-v2 | vector | 0.823 | 0.969 | 0.979 | 0.889 | 0 | 9.4 |
+| paraphrase-multilingual-mpnet-base-v2 | hybrid | 0.792 | 1.000 | 1.000 | 0.889 | 0 | 9.9 |
 
 ## Original and hard set
 
 The hard set (30 questions, ids `hd-`) was added once the original set reached hit@3 = 1.000: questions without the key terms, Bulgarian, the day before and the day a new version applies, a near miss from another country, and questions that need two documents. Precision@6 is the share of the six passages that come from an expected document; recall@6 the share of expected documents among them.
 
-| Embedder | Ranking | Set | n | hit@1 | hit@3 | hit@6 | MRR | Precision@6 | Recall@6 |
-|---|---|---|---|---|---|---|---|---|---|
-| paraphrase-multilingual-MiniLM-L12-v2 | vector | original | 66 | 0.848 | 0.985 | 1.000 | 0.915 | 0.525 | 0.982 |
-| paraphrase-multilingual-MiniLM-L12-v2 | vector | hard | 30 | 0.667 | 0.933 | 0.967 | 0.792 | 0.550 | 0.881 |
-| paraphrase-multilingual-MiniLM-L12-v2 | hybrid | original | 66 | 0.803 | 1.000 | 1.000 | 0.899 | 0.520 | 0.987 |
-| paraphrase-multilingual-MiniLM-L12-v2 | hybrid | hard | 30 | 0.600 | 1.000 | 1.000 | 0.794 | 0.539 | 0.925 |
-| paraphrase-multilingual-mpnet-base-v2 | vector | original | 66 | 0.803 | 0.970 | 0.985 | 0.879 | 0.513 | 0.967 |
-| paraphrase-multilingual-mpnet-base-v2 | vector | hard | 30 | 0.800 | 0.967 | 0.967 | 0.872 | 0.561 | 0.864 |
-| paraphrase-multilingual-mpnet-base-v2 | hybrid | original | 66 | 0.848 | 1.000 | 1.000 | 0.919 | 0.525 | 0.995 |
-| paraphrase-multilingual-mpnet-base-v2 | hybrid | hard | 30 | 0.733 | 1.000 | 1.000 | 0.856 | 0.561 | 0.958 |
+| Embedder | Ranking | Set | n | hit@1 | hit@3 | hit@6 | MRR | Precision@3 | Precision@6 | Recall@6 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| paraphrase-multilingual-MiniLM-L12-v2 | vector | original | 66 | 0.864 | 1.000 | 1.000 | 0.927 | 0.626 | 0.525 | 0.975 |
+| paraphrase-multilingual-MiniLM-L12-v2 | vector | hard | 30 | 0.667 | 0.933 | 0.967 | 0.792 | 0.633 | 0.550 | 0.864 |
+| paraphrase-multilingual-MiniLM-L12-v2 | hybrid | original | 66 | 0.773 | 1.000 | 1.000 | 0.881 | 0.641 | 0.535 | 0.980 |
+| paraphrase-multilingual-MiniLM-L12-v2 | hybrid | hard | 30 | 0.600 | 1.000 | 1.000 | 0.794 | 0.645 | 0.539 | 0.908 |
+| paraphrase-multilingual-mpnet-base-v2 | vector | original | 66 | 0.833 | 0.970 | 0.985 | 0.897 | 0.616 | 0.518 | 0.967 |
+| paraphrase-multilingual-mpnet-base-v2 | vector | hard | 30 | 0.800 | 0.967 | 0.967 | 0.872 | 0.689 | 0.572 | 0.864 |
+| paraphrase-multilingual-mpnet-base-v2 | hybrid | original | 66 | 0.818 | 1.000 | 1.000 | 0.904 | 0.636 | 0.540 | 0.995 |
+| paraphrase-multilingual-mpnet-base-v2 | hybrid | hard | 30 | 0.733 | 1.000 | 1.000 | 0.856 | 0.667 | 0.561 | 0.958 |
 
 ## By question kind (hybrid ranking)
 
 | Embedder | Kind | n | hit@1 | hit@3 | hit@6 | MRR | Precision@6 | Recall@6 |
 |---|---|---|---|---|---|---|---|---|
-| paraphrase-multilingual-MiniLM-L12-v2 | bg | 4 | 0.50 | 1.00 | 1.00 | 0.75 | 0.33 | 1.00 |
-| paraphrase-multilingual-MiniLM-L12-v2 | bg_hard | 6 | 0.50 | 1.00 | 1.00 | 0.72 | 0.44 | 0.79 |
+| paraphrase-multilingual-MiniLM-L12-v2 | bg | 4 | 0.50 | 1.00 | 1.00 | 0.75 | 0.29 | 0.88 |
+| paraphrase-multilingual-MiniLM-L12-v2 | bg_hard | 6 | 0.50 | 1.00 | 1.00 | 0.72 | 0.42 | 0.71 |
 | paraphrase-multilingual-MiniLM-L12-v2 | boundary | 6 | 0.33 | 1.00 | 1.00 | 0.67 | 0.53 | 1.00 |
 | paraphrase-multilingual-MiniLM-L12-v2 | compare | 3 | 0.67 | 1.00 | 1.00 | 0.83 | 0.67 | 0.89 |
-| paraphrase-multilingual-MiniLM-L12-v2 | distractor | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 0.36 | 1.00 |
-| paraphrase-multilingual-MiniLM-L12-v2 | fact | 35 | 0.86 | 1.00 | 1.00 | 0.92 | 0.49 | 1.00 |
+| paraphrase-multilingual-MiniLM-L12-v2 | distractor | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 0.39 | 1.00 |
+| paraphrase-multilingual-MiniLM-L12-v2 | fact | 35 | 0.80 | 1.00 | 1.00 | 0.89 | 0.51 | 1.00 |
 | paraphrase-multilingual-MiniLM-L12-v2 | multi | 4 | 0.50 | 1.00 | 1.00 | 0.75 | 0.83 | 1.00 |
 | paraphrase-multilingual-MiniLM-L12-v2 | obligation | 6 | 0.83 | 1.00 | 1.00 | 0.92 | 0.50 | 0.92 |
 | paraphrase-multilingual-MiniLM-L12-v2 | paraphrase | 8 | 0.62 | 1.00 | 1.00 | 0.81 | 0.60 | 0.88 |
-| paraphrase-multilingual-MiniLM-L12-v2 | rule | 13 | 0.92 | 1.00 | 1.00 | 0.96 | 0.65 | 1.00 |
+| paraphrase-multilingual-MiniLM-L12-v2 | rule | 13 | 0.92 | 1.00 | 1.00 | 0.96 | 0.70 | 1.00 |
 | paraphrase-multilingual-MiniLM-L12-v2 | version | 5 | 0.40 | 1.00 | 1.00 | 0.70 | 0.43 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | bg | 4 | 0.75 | 1.00 | 1.00 | 0.88 | 0.42 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | bg_hard | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 0.53 | 0.88 |
 | paraphrase-multilingual-mpnet-base-v2 | boundary | 6 | 0.33 | 1.00 | 1.00 | 0.64 | 0.47 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | compare | 3 | 0.67 | 1.00 | 1.00 | 0.83 | 0.67 | 0.89 |
-| paraphrase-multilingual-mpnet-base-v2 | distractor | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 0.42 | 1.00 |
-| paraphrase-multilingual-mpnet-base-v2 | fact | 35 | 0.89 | 1.00 | 1.00 | 0.94 | 0.50 | 1.00 |
+| paraphrase-multilingual-mpnet-base-v2 | distractor | 6 | 1.00 | 1.00 | 1.00 | 1.00 | 0.45 | 1.00 |
+| paraphrase-multilingual-mpnet-base-v2 | fact | 35 | 0.83 | 1.00 | 1.00 | 0.91 | 0.52 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | multi | 4 | 0.75 | 1.00 | 1.00 | 0.88 | 0.83 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | obligation | 6 | 0.67 | 1.00 | 1.00 | 0.83 | 0.50 | 1.00 |
-| paraphrase-multilingual-mpnet-base-v2 | paraphrase | 8 | 0.62 | 1.00 | 1.00 | 0.79 | 0.62 | 0.94 |
-| paraphrase-multilingual-mpnet-base-v2 | rule | 13 | 1.00 | 1.00 | 1.00 | 1.00 | 0.68 | 1.00 |
+| paraphrase-multilingual-mpnet-base-v2 | paraphrase | 8 | 0.62 | 1.00 | 1.00 | 0.79 | 0.60 | 0.94 |
+| paraphrase-multilingual-mpnet-base-v2 | rule | 13 | 1.00 | 1.00 | 1.00 | 1.00 | 0.70 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | version | 5 | 0.60 | 1.00 | 1.00 | 0.77 | 0.33 | 1.00 |
 
 ## hit@3 by question kind
 
 | Embedder | Ranking | bg | bg_hard | boundary | compare | distractor | fact | multi | obligation | paraphrase | rule | version |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| paraphrase-multilingual-MiniLM-L12-v2 | vector | 1.00 | 1.00 | 0.83 | 1.00 | 1.00 | 1.00 | 0.75 | 1.00 | 1.00 | 0.92 | 1.00 |
+| paraphrase-multilingual-MiniLM-L12-v2 | vector | 1.00 | 1.00 | 0.83 | 1.00 | 1.00 | 1.00 | 0.75 | 1.00 | 1.00 | 1.00 | 1.00 |
 | paraphrase-multilingual-MiniLM-L12-v2 | hybrid | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | paraphrase-multilingual-mpnet-base-v2 | vector | 1.00 | 1.00 | 0.83 | 1.00 | 1.00 | 0.97 | 1.00 | 1.00 | 1.00 | 1.00 | 0.80 |
 | paraphrase-multilingual-mpnet-base-v2 | hybrid | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
@@ -72,7 +72,7 @@ On the top vector similarity. "Best threshold" has the best balanced accuracy be
 
 ## Misses at k = 3
 
-- **paraphrase-multilingual-MiniLM-L12-v2, vector:** ol-12 -> ['KS-LAW-01', 'VD-TS-02', 'KS-LAW-01']; hd-15 -> ['VD-LAW-01', 'KS-LAW-01', 'VD-FAQ-01']; hd-27 -> ['COM-03', 'COM-03', 'VD-LAW-01']
+- **paraphrase-multilingual-MiniLM-L12-v2, vector:** hd-15 -> ['VD-LAW-01', 'KS-LAW-01', 'VD-FAQ-01']; hd-27 -> ['COM-03', 'COM-03', 'VD-LAW-01']
 - **paraphrase-multilingual-MiniLM-L12-v2, hybrid:** none
 - **paraphrase-multilingual-mpnet-base-v2, vector:** vd-09 -> ['VD-LAW-01', 'VD-LAW-01', 'VD-LAW-01']; vd-17 -> ['VD-FAQ-01', 'VD-FAQ-01', 'VD-LAW-01']; hd-15 -> ['VD-LAW-01', 'VD-LAW-01', 'VD-FAQ-01']
 - **paraphrase-multilingual-mpnet-base-v2, hybrid:** none

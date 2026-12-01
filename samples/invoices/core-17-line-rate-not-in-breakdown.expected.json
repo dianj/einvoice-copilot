@@ -1,0 +1,7 @@
+{
+  "description": "Line 2 says 9 %, but the VAT breakdown has only 18 %.",
+  "params": {},
+  "expected_rule_ids": [
+    "CORE-17"
+  ]
+}

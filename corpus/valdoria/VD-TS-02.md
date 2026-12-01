@@ -58,3 +58,10 @@ From 1 January 2026 until the date on which clearance becomes mandatory for all 
 large taxpayers (turnover above EUR 10 million in the previous calendar year) must clear business-to-business
 invoices. The invoice itself does not show the supplier's turnover, so software must know the taxpayer size; when it
 is unknown, rule VD-06 reports a warning.
+
+## 9. Profile identifier, due date and payment account
+From 1 January 2026, invoices to VCP state the profile identifier `urn:cim:1.0#vcp:2.1` in `cbc:CustomizationID`
+(rule VD-10); invoices made by software built for version 1.4 must be updated. An invoice to a public-sector buyer
+states its due date in `cbc:DueDate` (rule VD-07). When the invoice asks for payment by credit transfer (payment means
+code 30 or 58), it states the payee's IBAN in `cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID`, and the IBAN's two
+check digits must be correct according to ISO 13616 (rule VD-08).

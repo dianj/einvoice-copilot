@@ -1,0 +1,7 @@
+{
+  "description": "Line 2 counted in 'PCS', which is not a UN/ECE Recommendation 20 code.",
+  "params": {},
+  "expected_rule_ids": [
+    "CORE-15"
+  ]
+}
