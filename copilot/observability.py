@@ -53,6 +53,7 @@ CREATE INDEX IF NOT EXISTS spans_run ON spans(run_id);
 """
 
 current_run: contextvars.ContextVar[str | None] = contextvars.ContextVar("current_run", default=None)
+current_thread: contextvars.ContextVar[str | None] = contextvars.ContextVar("current_thread", default=None)
 current_span: contextvars.ContextVar[dict | None] = contextvars.ContextVar("current_span", default=None)
 
 
@@ -89,6 +90,7 @@ async def start_run(thread_id: str, kind: str, prompt_version: str) -> str:
     finally:
         await db.close()
     current_run.set(run_id)
+    current_thread.set(thread_id)
     return run_id
 
 

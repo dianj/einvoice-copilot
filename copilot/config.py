@@ -61,6 +61,9 @@ FROZEN_TODAY = os.environ.get("FROZEN_TODAY", "")
 # The team's time zone: "today" is the date there, not on the server (a Docker image runs in UTC).
 BUSINESS_TZ = os.environ.get("BUSINESS_TZ", "Europe/Sofia")
 
+# "text" (default) or "json": one JSON object per line with run_id and thread_id (copilot/log_format.py).
+LOG_FORMAT = os.environ.get("LOG_FORMAT", "text")
+
 
 def today(now: datetime | None = None) -> date:
     """The business date: FROZEN_TODAY when set, else the date in BUSINESS_TZ. The only clock in the package."""

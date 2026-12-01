@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
 
-from copilot import attachments, config, observability, threads
+from copilot import attachments, config, log_format, observability, threads
 from copilot.corpus.loader import corpus
 from copilot.graph.build import build_graph
 from copilot.graph.run import pending_approval, stream_resume, stream_turn
@@ -27,7 +27,7 @@ from copilot.kb import retriever as kb_retriever
 from copilot.rules.definitions import rules
 from copilot.rules.engine import Country, Stage, TaxpayerSize, TransactionType, ValidationReport, validate
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log_format.configure(config.LOG_FORMAT)
 log = logging.getLogger("copilot")
 
 VERSION = "0.4.0"
