@@ -112,7 +112,7 @@ jobs:
           tags: einvoice-copilot:ci
           cache-from: type=gha
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with:
           version: v4.3.2
 
