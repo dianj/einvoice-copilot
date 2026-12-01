@@ -11,8 +11,9 @@ requirement tickets after human approval.
 
 **What is in it:** the fictional world (14 regulation documents and the key facts they must agree on), a
 deterministic **rule engine with 30 rules** and **45 sample invoices**, **date-aware hybrid retrieval** measured on
-78 questions, a **LangGraph assistant** that answers with checked citations, explains the engine's findings and
-compares countries, **requirement drafts that become ServiceNow tickets only after a person approves them** (a
+108 questions, a **LangGraph assistant** that answers with checked citations, explains the engine's findings and
+compares countries, a **change-impact view** (what changed for a country between two dates, found in code and cited),
+**requirement drafts that become ServiceNow tickets only after a person approves them** (a
 LangGraph interrupt; checked live on a ServiceNow developer instance), **calibrated decision gates** for typed
 approvals and routing, **observability** (a trace per answer, metrics), a read-only **MCP server**, and
 **real-model evals**: 43 cases, Gemma 4 26B 84/86, Qwen 3.8 27B 43/43, plus a held-out set ([results](#results)). One page for non-developers:
@@ -174,6 +175,16 @@ inherited from Task; three field-level access rules fix it (in the setup guide).
 ![ServiceNow: the approved draft as a Localization Requirement record, every field from the chat](docs/screenshots/05-servicenow-ticket.png)
 
 ![Compare: Kestria vs Orlavia, every cell cited or "not specified"](docs/screenshots/03-compare.png)
+
+### Change impact
+
+A localization team's recurring question is *"what changed for Kestria between 1 January and 30 June?"*. The
+Changes tab (`GET /api/changes?country=KS&from=2026-01-01&to=2026-06-30`, and the MCP tool `list_changes`) answers it
+from the documents' own dates, without a model (`copilot/changes.py`): a version that came into force or stopped
+applying (`valid_from` / `valid_to`) and an obligation date a document announces, each quoted with the sentence that
+says it and its section reference. A date that a later amendment replaced is left out while the amendment is in force
+(the fact families in `corpus/facts.yaml`), so an outdated date is never offered as a change. "Draft requirement" on
+a change takes it to the assistant, which drafts the requirement and waits for the approval as usual.
 
 ## Date-aware retrieval
 
@@ -345,9 +356,9 @@ kubectl port-forward svc/demo-einvoice-copilot 8000:8000
 
 ## Use it from another agent (MCP)
 
-`python -m copilot.mcp_server` serves four **read-only** tools over MCP (stdio): `search_regulations` (date-aware
+`python -m copilot.mcp_server` serves five **read-only** tools over MCP (stdio): `search_regulations` (date-aware
 search; `answerable` false means "not in the documents"), `validate_invoice` (the rule engine), `compare_countries`
-(the passages per aspect and country for a date) and `list_rules`. There is no model inside: the calling agent has its
+(the passages per aspect and country for a date), `list_rules` and `list_changes` (the change list below). There is no model inside: the calling agent has its
 own, so it gets evidence to cite, not a second model's opinion. Tickets are not exposed; they need a person's approval
 in the app. A client configuration (Claude Desktop, an IDE, or any MCP client that starts a local process):
 

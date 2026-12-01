@@ -1,4 +1,4 @@
-"""Browser tests (Playwright) against the real app: Validate, Assistant and Compare tabs (scripted model)."""
+"""Browser tests (Playwright) against the real app: Validate, Assistant, Compare and Changes tabs (scripted model)."""
 import pytest
 from playwright.sync_api import expect
 
@@ -211,3 +211,23 @@ def test_trace_of_an_answer_and_the_metrics_tab(page, app_url, fake_lm):
     expect(page.locator("#metrics-body .tile").first).to_contain_text("runs")
     expect(page.locator("#metrics-body svg.bars")).to_be_visible()
     expect(page.locator("#metrics-body")).to_contain_text("question")
+
+
+def test_changes_tab_lists_cited_changes_and_drafts_a_requirement(page, app_url, fake_lm):
+    page.goto(f"{app_url}/#changes")
+    expect(page.locator("#changes-from")).to_have_value("2026-01-01")      # the frozen year
+    page.select_option("#changes-country", "KS")
+    page.click("#changes-show")
+    items = page.locator("ol.changes li")
+    expect(items).to_have_count(3)
+    expect(items.nth(0)).to_contain_text("Replaced")
+    expect(items.nth(2)).to_contain_text("Obligation starts")
+    expect(items.nth(2)).to_contain_text("[KS-CL-01 §")
+    expect(items.nth(2).locator("blockquote")).to_contain_text("1 March 2026")
+
+    fake_lm.script("route", route("draft_requirement", ["KS"], []))
+    fake_lm.script("requirement_draft", draft_with_html)
+    items.nth(2).get_by_role("button", name="Draft requirement").click()
+    expect(page.locator("#view-assistant")).to_be_visible()
+    expect(page.locator(".msg.user").last).to_contain_text(
+        "Draft a requirement for this change in Kestria: From 1 March 2026")

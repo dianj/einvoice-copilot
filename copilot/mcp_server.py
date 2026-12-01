@@ -2,13 +2,14 @@
 
     python -m copilot.mcp_server            # stdio, for a local MCP client (Claude Desktop, an IDE, an agent)
 
-Four tools, all read-only and without a language model inside: the calling agent has its own model, so the server
+Five tools, all read-only and without a language model inside: the calling agent has its own model, so the server
 gives it evidence, not a second model's opinion.
 - `search_regulations`: date-aware hybrid search over the documents (the versions in force on `as_of`).
 - `validate_invoice`: the rule engine on a UBL 2.1 invoice (XML hardened as in the app; the engine alone decides).
 - `compare_countries`: for each country and aspect, the passages in force on the date (the evidence behind the app's
   Compare tab; the app's model call that fills the cells is not part of it).
 - `list_rules`: the rules that apply to an invoice of that country, type, date and stage.
+- `list_changes`: what changed for a country between two dates, each change cited with the sentence that says it.
 Nothing here writes: tickets are created only in the app, after a person approves the draft.
 """
 from datetime import date
@@ -18,6 +19,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from copilot import config
+from copilot.changes import changes
 from copilot.graph import prompts
 from copilot.graph.nodes.common import passage_dict
 from copilot.graph.nodes.compare import PER_ASPECT
@@ -109,6 +111,19 @@ def list_rules(country: str | None = None, transaction_type: str = "B2B", as_of:
     rule_set = rules()
     selected = (rule_set.applicable(country, transaction_type, _day(as_of), stage) if country else rule_set.all)
     return {"rules": [r.model_dump(mode="json") for r in selected]}
+
+
+@server.tool(annotations=READ_ONLY)
+def list_changes(country: str, from_date: str, to_date: str) -> dict:
+    """What changed for a country between two dates (both included): document versions that came into force or
+    stopped applying, and obligation dates the documents announce. Each change has its date, kind, the citing `ref`
+    and the sentence that says it. Found from the documents' dates, without a model."""
+    _countries([country])
+    start, end = _day(from_date), _day(to_date)
+    if start > end:
+        raise ToolError("from_date must not be after to_date.")
+    return {"country": country, "from": start.isoformat(), "to": end.isoformat(),
+            "changes": [c.model_dump(mode="json") for c in changes(country, start, end)]}
 
 
 def main():  # pragma: no cover  (run in a subprocess by tests/test_mcp_server.py, where coverage does not see it)

@@ -18,6 +18,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
 
 from copilot import attachments, config, log_format, observability, threads
+from copilot.changes import changes
 from copilot.corpus.loader import corpus
 from copilot.graph.build import build_graph
 from copilot.graph.run import pending_approval, stream_resume, stream_turn
@@ -137,6 +138,17 @@ async def get_document(doc_id: str):
     if doc is None:
         raise HTTPException(404, f"Unknown document '{doc_id}'.")
     return doc.model_dump(exclude={"body"})
+
+
+@app.get("/api/changes")
+async def list_changes(country: Literal["VD", "KS", "OL"], start: date = Query(alias="from"),
+                       end: date = Query(alias="to")):
+    """What changed for a country between two dates (both included): versions that came into force or stopped, and
+    announced obligation dates, each cited with the sentence that says it. Decided in code, no model."""
+    if start > end:
+        raise HTTPException(422, "'from' must not be after 'to'.")
+    return {"country": country, "from": start, "to": end,
+            "changes": [c.model_dump() for c in changes(country, start, end)]}
 
 
 @app.get("/api/rules")

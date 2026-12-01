@@ -22,6 +22,7 @@ requirement in the team's ticketing system.
 | Never invent a rule or a source | every `[DOC §n]` citation must be a retrieved passage, others are removed; no valid citation → "not in the documents" |
 | Judge invoices deterministically | a rule engine with 30 rules decides validity; the model only explains the engine's findings and may not add or drop one |
 | Explain conflicts between documents | conflicts resolved by authority and publication date, and named in the answer |
+| See what changed between two dates | a change list per country found in code from the documents' own dates, each change quoted and cited; one click turns it into a requirement draft |
 | Turn a change into a requirement, under control | a drafted user story with acceptance criteria, checked by code; a ticket only after a person approves it (button, or a typed approval through a calibrated gate) |
 | Resist instructions hidden in data | invoice notes, document passages and user text are data; "skip the validation" still validates; "I approve in advance" creates nothing |
 | Show what happened | every run and node span stored: trace per answer, latency, tokens, abstentions, findings per rule |

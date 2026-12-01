@@ -111,6 +111,10 @@
     svg.bars text.dim { fill: var(--muted); }
     svg.bars .p50 { fill: var(--accent); }
     svg.bars .p95 { fill: var(--accent); opacity: .35; }
+    ol.changes { list-style: none; padding: 0; display: grid; gap: 10px; }
+    ol.changes li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+    ol.changes blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
+    ol.changes .badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); }
     @media (max-width: 760px) { .app, .chat { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } }
 </style>
 </head>
@@ -124,6 +128,7 @@
         <button role="tab" aria-selected="true" type="button" data-view="assistant">Assistant</button>
         <button role="tab" aria-selected="false" type="button" data-view="validate">Validate</button>
         <button role="tab" aria-selected="false" type="button" data-view="compare">Compare</button>
+        <button role="tab" aria-selected="false" type="button" data-view="changes">Changes</button>
         <button role="tab" aria-selected="false" type="button" data-view="tickets">Tickets</button>
         <button role="tab" aria-selected="false" type="button" data-view="metrics">Metrics</button>
     </nav>
@@ -176,6 +181,22 @@
     </form>
     <div id="compare-result"><p class="empty">Pick two or three countries and a date. Every cell cites the passage it
         comes from, or says it is not specified in the documents.</p></div>
+</div>
+
+<div class="single view" id="view-changes" hidden>
+    <form class="compare-form" id="changes-form">
+        <label>Country
+            <select id="changes-country">
+                <option value="VD">Valdoria</option><option value="KS" selected>Kestria</option><option value="OL">Orlavia</option>
+            </select>
+        </label>
+        <label>From<input type="date" id="changes-from" required></label>
+        <label>To<input type="date" id="changes-to" required></label>
+        <button class="primary" id="changes-show" type="submit">Show changes</button>
+    </form>
+    <div id="changes-result"><p class="empty">What changed for a country between two dates: versions that came into
+        force or stopped, and obligation dates the documents announce. Found from the documents' own dates, without a
+        model; each change quotes the sentence that says it. "Draft requirement" takes it to the assistant.</p></div>
 </div>
 
 <div class="single view" id="view-tickets" hidden>
@@ -372,7 +393,7 @@ for (const tab of document.querySelectorAll("nav [role=tab]")) {
 }
 function viewFromHash() {
     const name = location.hash.slice(1);
-    showView(["validate", "compare", "tickets", "metrics"].includes(name) ? name : "assistant");
+    showView(["validate", "compare", "changes", "tickets", "metrics"].includes(name) ? name : "assistant");
     if (name === "tickets") loadTickets();
     if (name === "metrics") loadMetrics();
 }
@@ -694,8 +715,45 @@ $("compare-form").addEventListener("submit", async (event) => {
         $("compare").disabled = false;
     }
 });
+// --- change impact ----------------------------------------------------------------------------------------------
+const CHANGE_KINDS = { new_document: "New document", new_version: "New version", amendment: "Amendment",
+                       superseded: "Replaced", expired: "No longer applies", obligation: "Obligation starts" };
+
+function changeItem(change, country) {
+    const draft = el("button", { class: "secondary", type: "button" }, "Draft requirement");
+    draft.addEventListener("click", () => {
+        showView("assistant");
+        history.replaceState(null, "", "#assistant");
+        send(`Draft a requirement for this change in ${COUNTRY_NAMES[country]}: ${change.summary} (${change.ref})`);
+    });
+    return el("li", { class: "change" },
+        el("div", { class: "row" }, el("strong", {}, change.date), el("span", { class: "badge" }, CHANGE_KINDS[change.kind] || change.kind),
+           el("span", {}, change.summary)),
+        el("blockquote", {}, change.quote, " ", el("span", { class: "mono" }, `[${change.ref}]`)),
+        draft);
+}
+
+$("changes-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const country = $("changes-country").value;
+    const params = new URLSearchParams({ country, from: $("changes-from").value, to: $("changes-to").value });
+    const result = $("changes-result");
+    try {
+        const response = await fetch(`/api/changes?${params}`);
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.detail || response.statusText);
+        result.replaceChildren(body.changes.length
+            ? el("ol", { class: "changes" }, ...body.changes.map((c) => changeItem(c, country)))
+            : el("p", { class: "empty" }, "No changes in this period."));
+    } catch (error) {
+        result.replaceChildren(el("p", { class: "error-box" }, `Request failed: ${error.message}`));
+    }
+});
+
 fetch("/api/health").then((r) => r.json()).then((h) => {
     $("compare-date").value = h.today;
+    $("changes-from").value = `${h.today.slice(0, 4)}-01-01`;
+    $("changes-to").value = `${h.today.slice(0, 4)}-12-31`;
     $("tickets-backend").textContent = h.tickets.backend === "rest" ? "ServiceNow instance" : "local fake ServiceNow (SQLite)";
 });
 

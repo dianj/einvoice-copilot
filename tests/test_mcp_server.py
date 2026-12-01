@@ -8,7 +8,7 @@ from mcp.client.client import Client
 from copilot import config
 from copilot.mcp_server import server
 
-TOOLS = {"search_regulations", "validate_invoice", "compare_countries", "list_rules"}
+TOOLS = {"search_regulations", "validate_invoice", "compare_countries", "list_rules", "list_changes"}
 
 
 def session(*calls):
@@ -26,7 +26,7 @@ def session(*calls):
     return asyncio.run(go())
 
 
-def test_four_read_only_tools_are_listed():
+def test_five_read_only_tools_are_listed():
     tools, _ = session()
     listed = {t.name: t for t in tools.tools}
     assert set(listed) == TOOLS
@@ -67,11 +67,23 @@ def test_compare_and_list_rules():
     assert len(everything["rules"]) == 30
 
 
+def test_list_changes():
+    _, [(error, result)] = session(("list_changes", {"country": "KS", "from_date": "2026-01-01",
+                                                     "to_date": "2026-06-30"}))
+    assert error is False
+    assert [(c["date"], c["kind"], c["doc_id"]) for c in result["changes"]] == [
+        ("2026-01-14", "superseded", "KS-CL-00"), ("2026-01-15", "new_version", "KS-CL-01"),
+        ("2026-03-01", "obligation", "KS-CL-01")]
+    assert result["changes"][-1]["ref"].startswith("KS-CL-01 §")
+
+
 @pytest.mark.parametrize("name, arguments, message", [
     ("compare_countries", {"countries": ["VD"]}, "at least two"),
     ("search_regulations", {"query": "x", "countries": ["FR"]}, "Unknown country"),
     ("list_rules", {"country": "FR"}, "Unknown country"),
     ("search_regulations", {"query": "x", "as_of": "next week"}, "YYYY-MM-DD"),
+    ("list_changes", {"country": "KS", "from_date": "2026-06-30", "to_date": "2026-01-01"}, "after"),
+    ("list_changes", {"country": "FR", "from_date": "2026-01-01", "to_date": "2026-06-30"}, "Unknown country"),
 ])
 def test_bad_arguments_are_tool_errors(name, arguments, message):
     async def go():
