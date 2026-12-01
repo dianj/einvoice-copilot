@@ -38,6 +38,7 @@ sys.path.insert(0, str(ROOT))
 
 import eval_stats  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from paraphrases import robustness, with_paraphrases  # noqa: E402
 from replay import ModelTape, replay_verdict  # noqa: E402
 
 import server  # noqa: E402
@@ -418,6 +419,11 @@ def report(results: dict, cases: list[Case], repeats: dict, output: str):
                      f"{median:.1f} s |")
     lines += ["", "The interval is for the pass rate over graded runs (infrastructure errors left out); with tens of "
               "cases it is wide, so a difference of one or two cases between versions is within noise."]
+    if any("~" in c.id for c in cases):
+        lines += ["", "Paraphrases (each case as written plus three rephrasings of its first message, "
+                  "`evals/paraphrases.py`): " + "; ".join(
+                      f"{MODELS.get(m, m)} **{ok}/{n}** cases pass in every phrasing"
+                      for m, (ok, n) in ((m, robustness(runs)) for m, runs in results.items())) + "."]
     groups = list(dict.fromkeys(c.group for c in cases))
     lines += ["", "| Group | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
     for group in groups:
@@ -466,6 +472,8 @@ def main():
     parser.add_argument("--output", default="latest")
     parser.add_argument("--case-file", type=Path, help="run the cases from this file (it defines cases(runner))")
     parser.add_argument("--results-dir", type=Path, help="write the report and the JSON here")
+    parser.add_argument("--paraphrases", action="store_true",
+                        help="also run three paraphrases of each case's first message (evals/paraphrases.py)")
     parser.add_argument("--rerender", type=Path, help="write the report again from a saved results JSON (no model)")
     tape_mode = parser.add_mutually_exclusive_group()
     tape_mode.add_argument("--record", type=Path, help="record the model's answers and the outcomes to this tape")
@@ -479,10 +487,13 @@ def main():
         results = json.loads(args.rerender.read_text(encoding="utf-8"))
         ids = {r["case"] for runs in results.values() for r in runs}
         repeats = {m: max(sum(r["case"] == i for r in runs) for i in ids) for m, runs in results.items()}
-        report(results, [c for c in all_cases if c.id in ids], repeats, args.output)
+        pool = with_paraphrases(all_cases) if any("~" in i for i in ids) else all_cases
+        report(results, [c for c in pool if c.id in ids], repeats, args.output)
         return
     cases = [c for c in all_cases
              if (not args.groups or c.group in args.groups) and (not args.cases or c.id in args.cases)]
+    if args.paraphrases:
+        cases = with_paraphrases(cases)
     tape = None
     if args.record:
         if len(args.models) != 1 or (args.repeats or [args.repeat]) != [1]:
