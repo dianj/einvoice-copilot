@@ -54,6 +54,44 @@ jobs:
           name: playwright-traces
           path: test-results/
 
+  # Real model answers, recorded once with LM Studio (evals/recordings/), replayed here without a GPU: with the model's
+  # answers held fixed, the graph, the code checks and the graders must give the recorded outcomes. A request that
+  # is not on the tape (a prompt, a schema or the retrieved passages changed) fails the job until it is recorded again.
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          pip install --require-hashes -r requirements.lock
+          pip install -r requirements-dev.txt
+
+      # The real ONNX embedder (the passages in the prompts must be the recorded ones); downloaded once, then cached.
+      - uses: actions/cache@v4
+        with:
+          path: data/fastembed
+          key: fastembed-${{ hashFiles('copilot/config.py') }}
+
+      - name: Replay the recorded Gemma run
+        run: python evals/run_evals.py --replay evals/recordings/gemma.json --output replay --results-dir replay-results
+
+      - name: Upload the replay report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: replay-report
+          path: replay-results/
+
   docker:
     runs-on: ubuntu-latest
     # A cold build downloads the embedding model (240 MB) from Hugging Face, which is slow from CI; later builds take

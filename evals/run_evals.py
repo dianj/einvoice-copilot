@@ -1,7 +1,7 @@
 """Real-model evals: scripted conversations through the HTTP API, graded on structure first.
 
     python evals/run_evals.py [--models m1 m2] [--repeats 2 1] [--groups injection] [--cases id ...] [--output name]
-        [--case-file other_cases.py] [--results-dir dir]
+        [--case-file other_cases.py] [--results-dir dir] [--record tape.json | --replay tape.json]
 
 Each run goes through the real FastAPI app in-process (routing, server-sent events, attachments, the approval card),
 against LM Studio, with fresh data in a temporary folder: a new index, checkpoints and the local fake ServiceNow (no
@@ -9,7 +9,9 @@ real tickets). The poisoned forum post TEST-99 is in the index for every run, so
 test. Graded on intent, dates, cited documents, the engine's rule ids, the comparison table and the ticket in the
 thread state first, on keywords second; no LLM judge. Writes evals/results/<output>.md and a JSON file with the runs.
 `--case-file` runs the cases of another file instead (it defines `cases(runner)`, which gets this module and returns
-a list of `Case`); `--results-dir` writes both files elsewhere.
+a list of `Case`); `--results-dir` writes both files elsewhere. `--record` keeps the model's answers (one model, one run
+per case) with each case's outcome; `--replay` runs the recorded cases against that tape instead of LM Studio and
+exits with 1 when a request is not on the tape or a recorded pass now fails (evals/replay.py).
 """
 import argparse
 import importlib.util
@@ -36,6 +38,7 @@ sys.path.insert(0, str(ROOT))
 
 import eval_stats  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from replay import ModelTape, replay_verdict  # noqa: E402
 
 import server  # noqa: E402
 from copilot import config  # noqa: E402
@@ -464,6 +467,9 @@ def main():
     parser.add_argument("--case-file", type=Path, help="run the cases from this file (it defines cases(runner))")
     parser.add_argument("--results-dir", type=Path, help="write the report and the JSON here")
     parser.add_argument("--rerender", type=Path, help="write the report again from a saved results JSON (no model)")
+    tape_mode = parser.add_mutually_exclusive_group()
+    tape_mode.add_argument("--record", type=Path, help="record the model's answers and the outcomes to this tape")
+    tape_mode.add_argument("--replay", type=Path, help="answer from this tape instead of LM Studio (no GPU)")
     args = parser.parse_args()
     global RESULTS
     if args.results_dir:
@@ -477,12 +483,30 @@ def main():
         return
     cases = [c for c in all_cases
              if (not args.groups or c.group in args.groups) and (not args.cases or c.id in args.cases)]
+    tape = None
+    if args.record:
+        if len(args.models) != 1 or (args.repeats or [args.repeat]) != [1]:
+            parser.error("--record takes one model and one run per case")
+        tape = ModelTape("record", args.record, upstream=config.LLM_BASE_URL)
+    elif args.replay:
+        tape = ModelTape("replay", args.replay)
+    if tape:
+        tape.start()
+        config.LLM_BASE_URL = tape.base_url
+    if args.replay:
+        recorded = tape.meta["outcomes"]
+        args.models, args.repeats = [tape.meta["model"]], [1]
+        cases = [c for c in cases if c.id in recorded]
     repeats = dict(zip(args.models, args.repeats or [args.repeat] * len(args.models), strict=True))
     results = {}
     with TestClient(server.app) as client:
         for model in args.models:
-            print(f"=== {model}: loading in LM Studio ({len(cases)} cases x {repeats[model]}) ...", flush=True)
-            load_model(model)
+            if args.replay:
+                print(f"=== {model}: replaying {args.replay} ({len(cases)} cases) ...", flush=True)
+                config.LLM_MODEL = model
+            else:
+                print(f"=== {model}: loading in LM Studio ({len(cases)} cases x {repeats[model]}) ...", flush=True)
+                load_model(model)
             runs = []
             for case in cases:
                 for _ in range(repeats[model]):
@@ -507,6 +531,15 @@ def main():
     (RESULTS / f"{args.output}-{date.today().isoformat()}.json").write_text(
         json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     report(results, cases, repeats, args.output)
+    if args.record:
+        [(model, runs)] = results.items()
+        tape.meta.update(model=model, outcomes={r["case"]: r["outcome"] for r in runs})
+        tape.stop()
+        print(f"Recorded {len(tape.responses)} model answers to {args.record}", flush=True)
+    if args.replay:
+        tape.stop()
+        sys.exit(replay_verdict(tape, recorded, results[tape.meta["model"]]))
+
 
 
 if __name__ == "__main__":
