@@ -28,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = tempfile.mkdtemp(prefix="einvoice-evals-")
-os.environ.update(FROZEN_TODAY="2026-05-15", SN_BACKEND="fake", CORPUS_INCLUDE_TEST="1",
+# ANSWER_CACHE=0: every run of a case must ask the model, or pass^k would count one answer k times.
+os.environ.update(FROZEN_TODAY="2026-05-15", SN_BACKEND="fake", CORPUS_INCLUDE_TEST="1", ANSWER_CACHE="0",
                   CHROMA_PATH=f"{DATA}/chroma", CHECKPOINT_DB=f"{DATA}/checkpoints.sqlite",
                   ATTACHMENTS_DIR=f"{DATA}/attachments", APP_DB=f"{DATA}/app.sqlite")
 sys.path.insert(0, str(ROOT))

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from openai import AsyncOpenAI
 
-from copilot import config, observability
+from copilot import answer_cache, config, observability
 
 log = logging.getLogger("copilot.llm")
 
@@ -29,6 +29,7 @@ class LLMResult:
     ms: int
     tokens_in: int | None
     tokens_out: int | None
+    cached: bool = False
 
 
 # One client per event loop: an httpx connection pool must not be shared across loops (tests start new loops).
@@ -59,8 +60,16 @@ def parse_json(raw: str) -> dict:
     return data
 
 
-async def complete_json(system: str, user: str, schema: dict, name: str, max_tokens: int = 1500) -> LLMResult:
-    """One chat completion that must return a JSON object matching `schema`."""
+async def complete_json(system: str, user: str, schema: dict, name: str, max_tokens: int = 1500,
+                        cache: bool = False) -> LLMResult:
+    """One chat completion that must return a JSON object matching `schema`. With `cache` (and ANSWER_CACHE on),
+    an identical earlier request is answered from copilot.answer_cache without calling the model."""
+    cache_key = answer_cache.key(system, user, schema, name, max_tokens) if cache and config.ANSWER_CACHE else None
+    if cache_key:
+        hit = await answer_cache.get(cache_key)
+        if hit is not None:
+            log.info("llm %s: from the cache", name)
+            return LLMResult(data=hit["data"], raw=hit["raw"], ms=0, tokens_in=None, tokens_out=None, cached=True)
     extra = {"reasoning_effort": config.LLM_REASONING_EFFORT} if config.LLM_REASONING_EFFORT else {}
     start = time.perf_counter()
     try:
@@ -80,5 +89,8 @@ async def complete_json(system: str, user: str, schema: dict, name: str, max_tok
     log.info("llm %s: %d ms, %s -> %s tokens", name, ms, usage.prompt_tokens if usage else "?",
              usage.completion_tokens if usage else "?")
     observability.add_tokens(usage.prompt_tokens if usage else None, usage.completion_tokens if usage else None)
-    return LLMResult(data=parse_json(raw), raw=raw, ms=ms, tokens_in=usage.prompt_tokens if usage else None,
+    data = parse_json(raw)
+    if cache_key:
+        await answer_cache.put(cache_key, data, raw, name)
+    return LLMResult(data=data, raw=raw, ms=ms, tokens_in=usage.prompt_tokens if usage else None,
                      tokens_out=usage.completion_tokens if usage else None)

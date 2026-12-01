@@ -331,7 +331,7 @@ def test_compare_calls_the_model_for_countries_concurrently_up_to_the_setting(gr
 
     inflight, peak = 0, 0
 
-    async def slow_model(system, user, schema, name, max_tokens=None):
+    async def slow_model(system, user, schema, name, max_tokens=None, cache=False):
         nonlocal inflight, peak
         inflight += 1
         peak = max(peak, inflight)

@@ -29,6 +29,9 @@ RERANK_CANDIDATES = int(os.environ.get("RERANK_CANDIDATES", "12"))
 RETRIEVAL_K = int(os.environ.get("RETRIEVAL_K", "6"))
 # Compare: how many countries' model calls run at once (LM Studio serves parallel requests in its "parallel" slots).
 COMPARE_CONCURRENCY = int(os.environ.get("COMPARE_CONCURRENCY", "1"))
+# Cache of grounded answers and compare columns, keyed by everything the model sees (copilot/answer_cache.py).
+ANSWER_CACHE = os.environ.get("ANSWER_CACHE", "1") == "1"
+ANSWER_CACHE_MAX = int(os.environ.get("ANSWER_CACHE_MAX", "500"))
 
 # --- Storage ---
 APP_DB = Path(os.environ.get("APP_DB", BASE_DIR / "data" / "app.sqlite"))

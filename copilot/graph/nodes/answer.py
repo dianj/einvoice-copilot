@@ -19,6 +19,8 @@ from copilot.kb.retriever import retriever
 from copilot.llm import complete_json
 
 facts = cache(load_facts)   # corpus/facts.yaml, read once
+CACHED_NOTE = ("The model's answer came from the cache: the same question, passages (document versions), prompt and "
+               "model were answered before. The citation and conflict checks ran again.")
 VAGUE_WORDS = 4   # a message this short gets the answer plus the other things the assistant can do
 # The model sometimes writes a schema field into the text ("in_documents: false. Предоставените документи ...").
 FIELD_ECHO = re.compile(r"^\s*in_documents\s*:\s*(true|false)\s*[.,;:]?\s*", re.I)
@@ -93,10 +95,12 @@ async def answer_grounded(state) -> dict:
     passages = unique_passages([r["passages"] for r in retrievals])
     result = await complete_json(prompts.ANSWER_SYSTEM.format(language=prompts.LANGUAGE_NAMES[lang]),
                                  prompts.answer_user(state["user_input"], state["dates"], passages),
-                                 prompts.ANSWER_SCHEMA, "grounded_answer")
+                                 prompts.ANSWER_SCHEMA, "grounded_answer", cache=True)
     answer = FIELD_ECHO.sub("", str(result.data.get("answer", ""))).strip()
     cleaned, valid, invalid = check_citations(answer, {p["ref"] for p in passages})
     notes = list(state.get("notes", []))
+    if result.cached:
+        notes.append(CACHED_NOTE)
     if invalid:
         notes.append(f"Removed citations that do not match a retrieved passage: {', '.join(invalid)}.")
     if not result.data.get("in_documents"):

@@ -28,15 +28,16 @@ async def country_passages(kb, country: str, as_of: date) -> list[dict]:
 
 
 async def country_column(kb, country: str, as_of: str, lang: str, not_specified: str,
-                         limit: asyncio.Semaphore) -> tuple[dict, int]:
+                         limit: asyncio.Semaphore) -> tuple[dict, int, bool]:
     passages = await country_passages(kb, country, date.fromisoformat(as_of))
     refs = list(dict.fromkeys(p["ref"] for p in passages))
     system = prompts.COMPARE_SYSTEM.format(country=prompts.COUNTRY_NAMES[country], as_of=as_of,
                                            language=prompts.LANGUAGE_NAMES[lang])
     async with limit:
         result = await complete_json(system, prompts.compare_user(passages), prompts.compare_schema(refs),
-                                     f"compare_{country.lower()}", max_tokens=1500)
-    return column(result.data.get("cells") or [], set(refs), not_specified)
+                                     f"compare_{country.lower()}", max_tokens=1500, cache=True)
+    col, rejected = column(result.data.get("cells") or [], set(refs), not_specified)
+    return col, rejected, result.cached
 
 
 def column(cells: list[dict], refs: set[str], not_specified: str) -> tuple[dict, int]:
@@ -72,7 +73,10 @@ async def compare_countries(state) -> dict:
     limit = asyncio.Semaphore(max(1, config.COMPARE_CONCURRENCY))
     columns = await asyncio.gather(*(country_column(kb, country, as_of, lang, not_specified, limit)
                                      for country in state["countries"]))
-    for country, (col, rejected) in zip(state["countries"], columns, strict=True):
+    for country, (col, rejected, cached) in zip(state["countries"], columns, strict=True):
+        if cached:
+            notes.append(f"{prompts.COUNTRY_NAMES[country]}: the column came from the cache (same passages, prompt "
+                         "and model as an earlier comparison).")
         if rejected:
             notes.append(f"{prompts.COUNTRY_NAMES[country]}: {rejected} cell(s) without a valid citation were "
                          "replaced by 'not specified'.")
