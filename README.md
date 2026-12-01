@@ -16,12 +16,12 @@ compares countries, a **change-impact view** (what changed for a country between
 **requirement drafts that become ServiceNow tickets only after a person approves them** (a
 LangGraph interrupt; checked live on a ServiceNow developer instance), **calibrated decision gates** for typed
 approvals and routing, **observability** (a trace per answer, metrics), a read-only **MCP server**, and
-**real-model evals**: 43 cases, Gemma 4 26B 84/86, Qwen 3.8 27B 43/43, plus a held-out set ([results](#results)). One page for non-developers:
+**real-model evals**: 43 cases, Gemma 4 26B 86/86, Qwen 3.8 27B 43/43, plus a held-out set ([results](#results)). One page for non-developers:
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-11-25: 433 tests, 99 % coverage, ruff clean; real-model evals
-> Gemma 4 26B 84/86 and Qwen 3.8 27B 43/43 on 43 development cases, 19/20 each on a held-out set. See [Limitations](#limitations) and
+> **Status:** complete portfolio demo, verified 2026-12-01: 468 tests, 99 % coverage, ruff clean; real-model evals
+> Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
 ![Flow of one turn: route by the model, corrected by code rules and a calibrated route check; question, validation, comparison or requirement draft; a ticket only after a person approves](einvoice-copilot_diagram.svg)
@@ -261,24 +261,27 @@ probability, action and time, and `/api/metrics` counts their actions. API: `/ap
 the poisoned forum post TEST-99) and fake ServiceNow per run, "today" frozen at 2026-05-15. Graded on what the system
 did (intent, dates, cited documents, the engine's rule ids, the table, the ticket), wording second; no LLM judge.
 
-| Model | Passed | Median time per turn |
-|---|---|---|
-| Gemma 4 26B (2 runs) | **84/86** | 6.6 s |
-| Qwen 3.8 27B (1 run) | **43/43** | 26.1 s |
-| Conflict group again, after the last fix: Gemma (5 runs), Qwen (1 run) | **14/15** · **3/3** | |
+| Model | Passed | 95 % interval (Wilson) | Every run of a case passed | Median time per turn |
+|---|---|---|---|---|
+| Gemma 4 26B (2 runs) | **86/86** | 96–100 % | 43/43 | 9.9 s |
+| Qwen 3.8 27B (1 run) | **43/43** | 92–100 % | 43/43 | 45.9 s |
+
+With tens of cases the interval is wide: a difference of one or two cases between two versions is within noise
+(`evals/eval_stats.py`). The previous round gave Gemma 84/86, with both misses in the conflict group.
 
 | Group | Gemma | Qwen | | Group | Gemma | Qwen |
 |---|---|---|---|---|---|---|
 | grounded answers | 16/16 | 8/8 | | validation explained | 12/12 | 6/6 |
 | temporal (boundary days) | 12/12 | 6/6 | | compare | 6/6 | 3/3 |
-| conflicting documents | 4/6 | 3/3 | | drafts, approval, tickets | 8/8 | 4/4 |
+| conflicting documents | 6/6 | 3/3 | | drafts, approval, tickets | 8/8 | 4/4 |
 | abstention | 8/8 | 4/4 | | routing | 8/8 | 4/4 |
 | injection | 10/10 | 5/5 | | | | |
 
 **Held-out set.** 20 conversations written after development and kept outside the repository (new facts, boundary
 dates, two conflicts, two abstentions, five unseen invoices, a typed "create the ticket" after a rejection). Run once
-before and once after the last round of changes, graded the same way: **Gemma 19/20 and Qwen 19/20 both times**
-(Gemma missed one conflict case, Qwen one abstention case). Nothing was tuned on it.
+before and after each round of changes, graded the same way: **Gemma 19/20 and Qwen 19/20** before and after the
+first round; after the second, Gemma **38/40** (two runs) and Qwen **19/20**. The misses are the same two cases each
+time (Gemma one conflict case, Qwen one abstention case). Nothing was tuned on it.
 
 **How the numbers got there.** The first full run (before the fixes below) gave Gemma 70/84 and Qwen 36/42. Every
 failure was read, then reproduced as a test or a re-run before anything changed:
@@ -302,8 +305,9 @@ failure was read, then reproduced as a test or a re-run before anything changed:
   "both values are in the text": 5/5 on that case, the group **14/15**. The miss left is a Bulgarian answer that says
   "not in the documents" although the amendment was retrieved; code adds nothing to an answer that abstains.
 
-Reports: [latest](evals/results/t17-sprint1.md), [conflict group after the fix](evals/results/t17-conflict.md),
-earlier: [E5](evals/results/latest.md), [Qwen injection](evals/results/e5-injection-qwen.md),
+Reports: [latest](evals/results/t17-sprint2.md), earlier: [first review round](evals/results/t17-sprint1.md),
+[conflict group after the fix](evals/results/t17-conflict.md),
+[E5](evals/results/latest.md), [Qwen injection](evals/results/e5-injection-qwen.md),
 [conflict group ×5 on Gemma](evals/results/e5-conflict-gemma.md). The prompt version of every run is in
 `copilot/graph/prompts.py` and on every trace.
 
@@ -413,7 +417,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 433 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 468 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do

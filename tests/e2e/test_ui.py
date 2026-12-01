@@ -1,5 +1,6 @@
 """Browser tests (Playwright) against the real app: Validate, Assistant, Compare and Changes tabs (scripted model)."""
 import pytest
+from axe import assert_no_axe_violations
 from playwright.sync_api import expect
 
 pytestmark = pytest.mark.e2e
@@ -231,3 +232,15 @@ def test_changes_tab_lists_cited_changes_and_drafts_a_requirement(page, app_url,
     expect(page.locator("#view-assistant")).to_be_visible()
     expect(page.locator(".msg.user").last).to_contain_text(
         "Draft a requirement for this change in Kestria: From 1 March 2026")
+
+
+@pytest.mark.parametrize("view", ["assistant", "validate", "compare", "changes", "tickets", "metrics"])
+def test_no_axe_violations(page, app_url, view):
+    """WCAG 2.1 A/AA on every tab (axe-core, vendored)."""
+    page.goto(f"{app_url}/#{view}")
+    expect(page.locator(f"#view-{view}")).to_be_visible()
+    if view == "changes":
+        expect(page.locator("#changes-from")).to_have_value("2026-01-01")
+        page.click("#changes-show")
+        expect(page.locator("ol.changes li").first).to_be_visible()
+    assert_no_axe_violations(page)
