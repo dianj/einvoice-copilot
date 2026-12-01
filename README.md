@@ -300,6 +300,29 @@ are warm. The full API with its schemas is at `/docs` (OpenAPI): `/api/chat`, `/
 curl -X POST --data-binary @samples/invoices/ks-demo-old-rate-no-ksk-total.xml http://localhost:8000/api/validate
 ```
 
+## Kubernetes (Helm)
+
+[`deploy/helm/einvoice-copilot`](deploy/helm/einvoice-copilot) runs the same image on a cluster:
+
+```bash
+helm install demo deploy/helm/einvoice-copilot --set llm.baseUrl=http://<model-server>:1235/v1 --wait
+helm test demo                     # from inside the cluster: /api/ready, /api/health and /api/rules through the Service
+kubectl port-forward svc/demo-einvoice-copilot 8000:8000
+```
+
+- **One replica, a PersistentVolumeClaim and `Recreate` updates**, on purpose: checkpoints, runs, the local tickets
+  and the Chroma index are SQLite files, which must never be open in two pods. Scaling out needs the Postgres
+  checkpointer and run store from "What production would need" first.
+- **Probes:** a startup and a readiness probe on `/api/ready` (503 until the embedder and the index are warm), a
+  liveness probe on `/api/health`.
+- **Locked down:** non-root (uid 1000), read-only root file system (writes go to the volume and an `emptyDir` for
+  `/tmp`), all capabilities dropped, no service-account token, seccomp `RuntimeDefault`.
+- **Secrets stay out of values:** `existingSecret` names a Secret whose keys become environment variables (the live
+  ServiceNow settings). The model server stays outside the cluster (`llm.baseUrl`); without it the app starts,
+  validates invoices and reports `"reachable": false`.
+- **Tested in CI:** the `kubernetes` job builds the image, starts a [kind](https://kind.sigs.k8s.io/) cluster, runs
+  `helm lint`, `helm install --wait` and `helm test` on every push.
+
 ## Use it from another agent (MCP)
 
 `python -m copilot.mcp_server` serves four **read-only** tools over MCP (stdio): `search_regulations` (date-aware
@@ -331,7 +354,8 @@ would.
   regulations, their volume or their ambiguity.
 - **Small evals:** tens of cases per model, so one run's pass rate has a wide confidence interval; a held-out set of
   20 conversations (kept outside the repo) is run before and after each round of changes and reported apart.
-- **One process:** SQLite for checkpoints, runs and the local tickets; the per-thread lock is in memory.
+- **One process:** SQLite for checkpoints, runs and the local tickets; the per-thread lock is in memory (the Helm
+  chart runs one replica for that reason).
 - **Demo access control:** a browser cookie binds threads to whoever created them; there are no user accounts or
   roles. `/api/metrics`, `/api/runs/{id}` and `/api/tickets` are open on the local machine.
 - **No retention:** attachments, checkpoints and runs are kept until deleted by hand.

@@ -1,0 +1,8 @@
+einvoice-copilot is starting (the embedder loads and the index syncs; /api/ready answers 200 when done).
+
+  kubectl port-forward svc/{{ include "einvoice.fullname" . }} 8000:{{ .Values.service.port }}
+  open http://127.0.0.1:8000
+
+LLM: {{ .Values.llm.baseUrl }} ({{ .Values.llm.model }}). Check "llm.reachable" in /api/health.
+Data: {{ if .Values.persistence.enabled }}PVC {{ include "einvoice.fullname" . }}-data (kept on uninstall){{ else }}emptyDir (lost when the pod goes){{ end }}.
+Smoke test: helm test {{ .Release.Name }}

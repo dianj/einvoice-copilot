@@ -1,0 +1,35 @@
+# `helm test <release>`: from inside the cluster, through the Service, the app is ready and validates a sample.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "einvoice.fullname" . }}-test
+  labels:
+    {{- include "einvoice.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: check
+      image: busybox:1.37
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      command: ["sh", "-c"]
+      args:
+        - |
+          set -e
+          base=http://{{ include "einvoice.fullname" . }}:{{ .Values.service.port }}
+          wget -qO- "$base/api/ready"
+          wget -qO- "$base/api/health"
+          wget -qO- "$base/api/rules" | grep -q '"CORE-01"'
+          echo "ok"

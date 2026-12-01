@@ -20,7 +20,10 @@ Please open a GitHub issue, or, for anything that should not be public, use GitH
   ```
 
   `tests/test_supply_chain.py` fails while a requirement is missing from the lock or pinned outside its range.
-- Dependabot opens weekly pull requests for Python packages and GitHub Actions.
+- Dependabot opens weekly pull requests for Python packages, GitHub Actions and the Docker base image.
+- The Docker base image is pinned by digest, and the build applies the Debian security updates published since then.
+  CI scans the built image with Trivy (run from its own image, pinned by digest) and fails on any HIGH or CRITICAL
+  finding that has a fix. The first scan found one (`libzstd1`, CVE-2026-124851), fixed by that update step.
 - CI runs `pip-audit` on the lock and fails on any known vulnerability that is not listed below.
 
 ## Known advisories that do not apply

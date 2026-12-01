@@ -1,0 +1,65 @@
+# One replica on purpose: the app keeps its state (LangGraph checkpoints, runs, the fake ticket system, Chroma) in
+# SQLite files on one ReadWriteOnce volume. Scaling out would need PostgreSQL (checkpointer + app tables) and a
+# shared vector store first; see the README section "Kubernetes".
+replicaCount: 1
+
+image:
+  repository: einvoice-copilot
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# The LLM is outside the cluster (LM Studio or any OpenAI-compatible server). Without it the app still starts,
+# validates invoices and reports "reachable": false in /api/health; the assistant then answers with an error.
+llm:
+  baseUrl: "http://host.docker.internal:1235/v1"
+  model: gemma-4-26b-a4b-it
+
+# One JSON object per log line, with run_id and thread_id, for the cluster's log collector ("text" for humans).
+logFormat: json
+
+# Plain settings passed as environment variables (see .env.example), e.g. FROZEN_TODAY, BUSINESS_TZ, DECISION_GATE.
+env: {}
+
+# Secrets are never put in values: name an existing Secret whose keys become environment variables
+# (for the live ServiceNow backend: SN_BACKEND, SN_INSTANCE_URL, SN_USER, SN_PASSWORD).
+existingSecret: ""
+
+service:
+  type: ClusterIP
+  port: 8000
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""          # "" = the cluster's default
+  accessMode: ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 768Mi
+  limits:
+    memory: 1536Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000            # the image's "app" user
+  runAsGroup: 1000
+  fsGroup: 1000              # so the volume is writable for that user
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true   # writes go to the volume (/app/data) and an emptyDir (/tmp) only
+  capabilities:
+    drop: ["ALL"]
+
+# Start-up loads the embedder and syncs the index (/api/ready is 503 until then).
+startupProbe:
+  failureThreshold: 60       # up to 5 minutes
+  periodSeconds: 5
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

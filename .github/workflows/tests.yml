@@ -56,8 +56,8 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    # A cold build downloads the 240 MB embedding model from Hugging Face, which is slow from CI (~13 min);
-    # later builds take that layer from the GitHub Actions cache.
+    # A cold build downloads the embedding model (240 MB) from Hugging Face, which is slow from CI; later builds take
+    # that layer from the GitHub Actions cache.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -73,6 +73,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # OS and Python packages in the image; fails on a HIGH or CRITICAL finding that has a fix. Trivy runs from its
+      # image pinned by digest (not a moving action tag).
+      - name: Scan the image (Trivy)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+          image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 einvoice-copilot
+
       # /api/health answers as soon as the server runs; /api/ready once the embedder and the index are warm.
       - name: Start it and check /api/health and /api/ready
         run: |
@@ -85,3 +93,52 @@ jobs:
           done
           docker logs app
           exit 1
+
+  # The Helm chart on a throwaway kind cluster: lint, install with the image built here, wait until the pod is
+  # ready (startup and readiness probes on /api/ready), then `helm test` calls the API through the Service.
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: einvoice-copilot:ci
+          cache-from: type=gha
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v4.3.2
+
+      - name: Lint and render the chart
+        run: |
+          helm lint deploy/helm/einvoice-copilot
+          helm template demo deploy/helm/einvoice-copilot > /dev/null
+
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+
+      - name: Load the image into the cluster
+        run: kind load docker-image einvoice-copilot:ci --name ci
+
+      - name: Install and wait until ready
+        run: >-
+          helm install demo deploy/helm/einvoice-copilot
+          --set image.tag=ci --set image.pullPolicy=Never --wait --timeout 6m
+
+      - name: helm test
+        run: helm test demo --logs
+
+      - name: Show what happened
+        if: failure()
+        run: |
+          kubectl get all,pvc
+          kubectl describe pods
+          kubectl logs deploy/demo-einvoice-copilot --tail=200 || true

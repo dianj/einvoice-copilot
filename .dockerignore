@@ -12,3 +12,4 @@ data
 tests
 evals/results/*.json
 docs/screenshots
+deploy

@@ -1,4 +1,5 @@
-# Weekly update pull requests for the Python dependencies and the GitHub Actions used in CI.
+# Weekly update pull requests for the Python dependencies, the GitHub Actions used in CI and the Docker base image
+# (pinned by digest in the Dockerfile).
 # After a bump in requirements.txt, regenerate requirements.lock with the command in its header (SECURITY.md);
 # tests/test_supply_chain.py fails while the two disagree.
 version: 2
@@ -9,6 +10,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
     directory: "/"
     schedule:
       interval: weekly
