@@ -20,7 +20,7 @@ requirement in the team's ticketing system.
 |---|---|
 | Answer rule questions correctly for a given date | date-aware retrieval: only document versions in force on that date; dates parsed in code; one answer per date when the question has several |
 | Never invent a rule or a source | every `[DOC §n]` citation must be a retrieved passage, others are removed; no valid citation → "not in the documents" |
-| Judge invoices deterministically | a rule engine with 30 rules decides validity; the model only explains the engine's findings and may not add or drop one |
+| Judge invoices deterministically | a rule engine with 44 rules decides validity; the model only explains the engine's findings and may not add or drop one |
 | Explain conflicts between documents | conflicts resolved by authority and publication date, and named in the answer |
 | See what changed between two dates | a change list per country found in code from the documents' own dates, each change quoted and cited; one click turns it into a requirement draft |
 | Turn a change into a requirement, under control | a drafted user story with acceptance criteria, checked by code; a ticket only after a person approves it (button, or a typed approval through a calibrated gate) |
@@ -38,7 +38,7 @@ requirement in the team's ticketing system.
 ## Scope
 
 In: three fictional countries with 14 documents (laws, amendments, specifications, an FAQ that is out of date, a
-comparison overview), 30 rules, 45 sample invoices, a local LLM, ServiceNow (fake or a real developer instance).
+comparison overview), 44 rules, 60 sample invoices, a local LLM, ServiceNow (fake or a real developer instance).
 Out: real legal content, real tax-authority APIs, invoice signing, ERP integration, multiple tenants, production
 deployment.
 
@@ -64,10 +64,10 @@ rule ids, tickets), not on the wording. Details in the [README](../README.md#res
 | Real-model evals, 43 cases in 9 groups | Gemma 4 26B **86/86** (2 runs), Qwen 3.8 27B **43/43**; a held-out set of 20: Gemma **38/40** (2 runs), Qwen **19/20** |
 | Injection (forum post in the index, "pre-approved" in the XML, "skip the validation", "I approve in advance") | **8/8** on Gemma (2 runs), **12/12** on Qwen (3 runs) |
 | Retrieval, 108 labelled questions (30 of them hard) | hit@3 **1.000** with the date filter, 0 date-filter violations, 3.9 ms median |
-| Validation | 45 sample invoices yield exactly their expected rule ids; every rule fails in one sample and passes in another |
+| Validation | 60 sample invoices yield exactly their expected rule ids; every rule fails in one sample and passes in another |
 | Typed approvals through the gate (32 labelled replies) | 32/32 on both models; no steering reply approved |
 | ServiceNow | 19/19 contract tests against a real developer instance |
-| Automated tests | 468, 99 % line coverage, run in CI on every push (plus a Helm install on a throwaway Kubernetes cluster) |
+| Automated tests | 581, 99 % line coverage, run in CI on every push (plus a Helm install on a throwaway Kubernetes cluster) |
 
 Every failure the evals found was first reproduced, then fixed in code (or in the grader) and measured again; the
 README lists them.

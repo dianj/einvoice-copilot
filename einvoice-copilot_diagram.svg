@@ -102,7 +102,7 @@
 <rect x="380" y="440" width="330" height="79" rx="6" class="code"/>
 <text x="390" y="458" class="title">validate_invoice  (rule engine)</text>
 <text x="702" y="456" class="tag" text-anchor="end" fill="#9aa8b5">CODE</text>
-<text x="390" y="476" class="line">30 rules, deterministic, no model: CORE, VD, KS, OL;</text>
+<text x="390" y="476" class="line">44 rules, deterministic, no model: CORE, VD, KS, OL;</text>
 <text x="390" y="491" class="line">safe XML (no DTD / entities / network);</text>
 <text x="390" y="506" class="line">the invoice&#x27;s own date picks the rules</text>
 <rect x="380" y="572" width="330" height="64" rx="6" class="llm"/>

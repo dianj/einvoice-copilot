@@ -10,7 +10,7 @@ requirement tickets after human approval.
 > real: OASIS UBL 2.1.
 
 **What is in it:** the fictional world (14 regulation documents and the key facts they must agree on), a
-deterministic **rule engine with 30 rules** and **45 sample invoices**, **date-aware hybrid retrieval** measured on
+deterministic **rule engine with 44 rules** and **60 sample invoices**, **date-aware hybrid retrieval** measured on
 108 questions, a **LangGraph assistant** that answers with checked citations, explains the engine's findings and
 compares countries, a **change-impact view** (what changed for a country between two dates, found in code and cited),
 **requirement drafts that become ServiceNow tickets only after a person approves them** (a
@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-01: 468 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-01: 581 tests, 99 % coverage, ruff clean; real-model evals
 > Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -59,7 +59,10 @@ LLM involved.
   an invoice does not carry: unknown gives a warning).
 - **Checks:** boolean XPath 1.0 for structure, plain Python functions for check digits (Valdorian mod 11), arithmetic
   with a 0.01 tolerance, VAT rates by **tax point date** (Kestria's reduced rate drops from 12 % to 10 % on 1 March
-  2026) and the Orlavian QR payload with its SHA-256 hash. Code lists merge per country (Orlavia adds type code 389).
+  2026), the Orlavian QR payload with its SHA-256 hash, IBAN check digits (ISO 13616 mod 97) and document totals with
+  allowances and charges. Code lists (currencies, UN/ECE units, UNCL 5305 VAT categories) merge per country (Orlavia
+  adds type code 389). Like a national CIUS on EN 16931, each country names its own profile in `cbc:CustomizationID`
+  (`urn:cim:1.0#kesnet:3`) and its rules sit on top of the 18 shared ones.
 - **Report:** every finding has the rule id, severity, XPath location, the value found, a fix and the document
   section it rests on (`KS-CL-01 §2`). The report names the rule set version (a hash of the rule files).
 - **Untrusted input:** no DTDs, entities or network access in the XML parser (XXE and "billion laughs" are tested),
@@ -67,7 +70,7 @@ LLM involved.
 
 ![Validate tab: a Kestrian EUR invoice with the old 12 % rate and no VAT total in KSK](docs/screenshots/01-validate.png)
 
-**Samples.** `python samples/generator.py --seed 7` writes 45 invoices to `samples/invoices/`: 12 valid ones and 33 that
+**Samples.** `python samples/generator.py --seed 7` writes 60 invoices to `samples/invoices/`: 13 valid ones and 47 that
 each break exactly one thing (or a listed set), with `*.expected.json` holding the parameters and the expected rule ids.
 They sit on the interesting dates: 28 February vs 1 March 2026 in Kestria, a supply before the change invoiced after
 it, the Valdorian transition period. Tests check that every sample yields **exactly** its expected findings, that every
@@ -133,6 +136,17 @@ Thread ids are made by the server and bound to the browser that created them (an
 or a guessed id, gets 404 on reading the thread, writing to it and answering its approval card. Text from the user, an
 invoice or a passage cannot close or open a prompt block (`<<` and `>>` inside it are neutralised). Prompts live in
 one versioned module ([copilot/graph/prompts.py](copilot/graph/prompts.py)).
+
+**Answer cache.** The model's output for a grounded answer and for each compare column is cached
+([copilot/answer_cache.py](copilot/answer_cache.py)), keyed by a SHA-256 of everything the model sees: model id, the
+prompts with the retrieved passages (their text, document and version) and the schema. A repeated question is
+answered without a model call; a new document version in force changes the passages and therefore the key, and so
+does a prompt change or another model, so nothing is invalidated by hand. Only the model's JSON is cached: the
+citation and conflict checks run again on every turn, and the trace says the answer came from the cache. The router
+still runs, because its input includes the conversation. `ANSWER_CACHE=0` turns it off (the evals do, so that every
+run of a case asks the model). Measured with Gemma on a new conversation each time: a date question 9.6 s → 2.7 s
+(the answer step 5.1 s → 0.01 s), a Kestria/Orlavia comparison 33.5 s → 2.9 s (compare 30 s → 0.04 s); what is left
+is the router.
 
 With the real model (Gemma 4 26B in LM Studio), checked by hand on the demo questions: the Valdorian question for
 30 June and 1 July gets two different answers and names the older FAQ's conflicting date; the Kestrian demo invoice
@@ -209,13 +223,16 @@ kind.
 
 | Embedder | Ranking | hit@1 | hit@3 | MRR | hit@1 on the hard set | Date-filter violations | Median ms |
 |---|---|---|---|---|---|---|---|
-| multilingual MiniLM-L12 | vector | 0.792 | 0.969 | 0.877 | 0.667 | 0 | 4.0 |
-| **multilingual MiniLM-L12** | **hybrid (chosen)** | 0.740 | **1.000** | 0.866 | 0.600 | 0 | 3.9 |
-| multilingual mpnet-base | vector | 0.802 | 0.969 | 0.877 | 0.800 | 0 | 10.6 |
-| multilingual mpnet-base | hybrid | 0.812 | 1.000 | 0.899 | 0.733 | 0 | 10.6 |
+| multilingual MiniLM-L12 | vector | 0.802 | 0.979 | 0.885 | 0.667 | 0 | 3.2 |
+| **multilingual MiniLM-L12** | **hybrid (chosen)** | 0.719 | **1.000** | 0.854 | 0.600 | 0 | 3.4 |
+| multilingual mpnet-base | vector | 0.823 | 0.969 | 0.889 | 0.800 | 0 | 9.4 |
+| multilingual mpnet-base | hybrid | 0.792 | 1.000 | 0.889 | 0.733 | 0 | 9.9 |
 
 Hybrid trades hit@1 for no misses in the top 3 (the answer step reads the top six passages, not only the first);
 mpnet ranks the first passage better but is almost three times slower, and the end-to-end evals pass without it.
+The numbers above are after the four specification sections added for rules CORE-13 to OL-08 (hybrid hit@1 was 0.740
+before: the new sections compete for first place, the top 3 still always holds the right document); the embedder and
+reranker comparisons below were measured on the corpus before them.
 Two larger embedders, EmbeddingGemma-300m and Qwen3-Embedding-0.6B, were measured the same way
 ([retrieval-embedders.md](evals/results/retrieval-embedders.md)): EmbeddingGemma reaches hybrid hit@1 0.879, but
 the abstention threshold is calibrated per embedder, so changing it is a separate step, not a swap. Three questions
@@ -267,7 +284,18 @@ did (intent, dates, cited documents, the engine's rule ids, the table, the ticke
 | Qwen 3.8 27B (1 run) | **43/43** | 92–100 % | 43/43 | 45.9 s |
 
 With tens of cases the interval is wide: a difference of one or two cases between two versions is within noise
-(`evals/eval_stats.py`). The previous round gave Gemma 84/86, with both misses in the conflict group.
+(`evals/eval_stats.py`). The previous round gave Gemma 84/86, with both misses in the conflict group. After the rule
+set grew from 30 to 44 rules and four specification sections were added, one more run per model: Gemma **43/43**,
+Qwen **43/43** ([t17-f7.md](evals/results/t17-f7.md)).
+
+**Paraphrases.** Every case outside the injection group also has three rephrasings of its first message
+([evals/paraphrases.py](evals/paraphrases.py)): other words and order, terse keyword queries, the same dates and
+language. Gemma: **153/157** runs, **34/38** cases pass in every phrasing
+([t17-paraphrases-gemma.md](evals/results/t17-paraphrases-gemma.md)). The four misses are real and not fixed yet:
+two terse keyword queries ("orlavia reporting deadline in hours, 15 March 2026") were routed to a clarifying question;
+one Bulgarian rephrasing of the Valdorian B2B question got "not in the documents" although the amendment was
+retrieved (the same weakness as in the conflict group); and "orlavia 2028 einvoicing decree changes" was read as a
+question for the date 2028 and answered with today's rules, without saying that no 2028 decree exists.
 
 | Group | Gemma | Qwen | | Group | Gemma | Qwen |
 |---|---|---|---|---|---|---|
@@ -281,7 +309,8 @@ With tens of cases the interval is wide: a difference of one or two cases betwee
 dates, two conflicts, two abstentions, five unseen invoices, a typed "create the ticket" after a rejection). Run once
 before and after each round of changes, graded the same way: **Gemma 19/20 and Qwen 19/20** before and after the
 first round; after the second, Gemma **38/40** (two runs) and Qwen **19/20**. The misses are the same two cases each
-time (Gemma one conflict case, Qwen one abstention case). Nothing was tuned on it.
+time (Gemma one conflict case, Qwen one abstention case); after the 44-rule change, again 19/20 for both, the same
+two misses. Nothing was tuned on it.
 
 **How the numbers got there.** The first full run (before the fixes below) gave Gemma 70/84 and Qwen 36/42. Every
 failure was read, then reproduced as a test or a re-run before anything changed:
@@ -305,14 +334,24 @@ failure was read, then reproduced as a test or a re-run before anything changed:
   "both values are in the text": 5/5 on that case, the group **14/15**. The miss left is a Bulgarian answer that says
   "not in the documents" although the amendment was retrieved; code adds nothing to an answer that abstains.
 
-Reports: [latest](evals/results/t17-sprint2.md), earlier: [first review round](evals/results/t17-sprint1.md),
+Reports: [latest](evals/results/t17-f7.md), [second review round](evals/results/t17-sprint2.md), earlier: [first review round](evals/results/t17-sprint1.md),
 [conflict group after the fix](evals/results/t17-conflict.md),
 [E5](evals/results/latest.md), [Qwen injection](evals/results/e5-injection-qwen.md),
 [conflict group ×5 on Gemma](evals/results/e5-conflict-gemma.md). The prompt version of every run is in
 `copilot/graph/prompts.py` and on every trace.
 
+**Replay in CI.** The real-model evals need a GPU, so CI could not run them. A Gemma run is recorded once
+([evals/replay.py](evals/replay.py)): a small proxy in front of LM Studio keeps every model answer, the decision gates'
+included, under the SHA-256 of its request, together with each case's outcome. CI's `replay` job runs the same cases
+against that tape instead of the model and fails when a recorded pass now fails, or when a request is not on the tape.
+With the model's answers held fixed, that checks everything around the model: the graph, the code rules and checks,
+the engine and the graders. A miss is not noise: it means a prompt, a schema or the retrieved passages changed, so
+the tape is recorded again on purpose and the change shows up in review.
+
 ```bash
 python evals/run_evals.py --repeats 2 1                     # both models (LM Studio REST API loads each in turn)
+python evals/run_evals.py --models gemma-4-26b-a4b-it --record evals/recordings/gemma.json   # record the tape
+python evals/run_evals.py --replay evals/recordings/gemma.json      # replay it: no LM Studio, no GPU
 python evals/run_evals.py --groups injection --models qwen3.8-27b --repeat 2 --output e5-injection-qwen
 python evals/run_evals.py --rerender evals/results/latest-<date>.json   # rewrite the report from saved results
 ```
@@ -384,7 +423,7 @@ would.
 
 ## Limitations
 
-- **Fictional data, small scale:** 14 documents and 30 rules in three countries. The design (versioned documents,
+- **Fictional data, small scale:** 14 documents and 44 rules in three countries. The design (versioned documents,
   rules with effective ranges, citations checked in code) is meant to carry to real ones, but it has not met real
   regulations, their volume or their ambiguity.
 - **Small evals:** tens of cases per model, so one run's pass rate has a wide confidence interval; a held-out set of
@@ -417,7 +456,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 468 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 581 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do
