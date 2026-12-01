@@ -21,6 +21,12 @@ EMBED_MODEL = os.environ.get("EMBED_MODEL", "sentence-transformers/paraphrase-mu
 EMBED_CACHE_DIR = Path(os.environ.get("EMBED_CACHE_DIR", BASE_DIR / "data" / "fastembed"))
 CHROMA_PATH = Path(os.environ.get("CHROMA_PATH", BASE_DIR / "data" / "chroma"))
 HYBRID_SEARCH = os.environ.get("HYBRID_SEARCH", "1") == "1"  # vector + BM25 (see evals/results/retrieval.md)
+# The assistant's search keeps RETRIEVAL_K passages in the hybrid order. Optional: RERANKER (a fastembed cross-encoder,
+# e.g. BAAI/bge-reranker-v2-m3-int8) re-orders the hybrid top RERANK_CANDIDATES first. Off by default: it scored
+# better on the retrieval benchmark but lost two end-to-end eval cases (README, "Reranker: measured, not adopted").
+RERANKER = os.environ.get("RERANKER", "none")
+RERANK_CANDIDATES = int(os.environ.get("RERANK_CANDIDATES", "12"))
+RETRIEVAL_K = int(os.environ.get("RETRIEVAL_K", "6"))
 
 # --- Storage ---
 APP_DB = Path(os.environ.get("APP_DB", BASE_DIR / "data" / "app.sqlite"))

@@ -14,7 +14,7 @@ done-checks:
   every rule is described in the section it cites (`tests/test_corpus.py`).
 - **E2, the rule engine:** every one of the 45 sample invoices yields exactly its expected rule ids, and every rule
   fails in one sample and passes in another.
-- **E3, retrieval and the assistant:** a labelled retrieval benchmark (now 78 questions) and a graph whose citations are
+- **E3, retrieval and the assistant:** a labelled retrieval benchmark (now 108 questions) and a graph whose citations are
   checked in code.
 - **E4, tickets:** one contract test suite for the local fake, the REST adapter and a real ServiceNow developer
   instance.

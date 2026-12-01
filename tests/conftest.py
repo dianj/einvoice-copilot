@@ -23,6 +23,7 @@ os.environ["LLM_BASE_URL"] = f"http://127.0.0.1:{_closed_port()}/v1"
 os.environ["FROZEN_TODAY"] = "2026-05-15"
 os.environ["CORPUS_INCLUDE_TEST"] = "0"
 os.environ["EMBEDDER"] = "fake"                  # no model download in tests; the benchmark measures the real one
+os.environ["RERANKER"] = "none"                  # the same for the cross-encoder (test_reranker.py uses a stand-in)
 _DATA = tempfile.mkdtemp(prefix="einvoice-tests-")
 os.environ["CHROMA_PATH"] = os.path.join(_DATA, "chroma")
 os.environ["CHECKPOINT_DB"] = os.path.join(_DATA, "checkpoints.sqlite")

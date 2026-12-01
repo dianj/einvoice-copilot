@@ -55,6 +55,8 @@ def load_retriever():
     """The app's retriever (embedder + on-disk index, synced with the corpus), with the model loaded by one query."""
     kb = kb_retriever.retriever()
     kb.embedder.embed_query("warm-up")
+    if kb.reranker is not None:
+        kb.reranker.rerank("warm-up", ["warm-up"])
     return kb
 
 

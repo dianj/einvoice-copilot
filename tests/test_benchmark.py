@@ -35,3 +35,21 @@ def test_smoke_run_with_the_fake_embedder():
     for data in runs.values():
         assert data["summary"]["date_violations"] == 0
         assert len(data["results"]) == len(bench.load_questions())
+
+
+def test_hard_set_and_per_kind_metrics():
+    questions = bench.load_questions()
+    hard = [q for q in questions if q["id"].startswith("hd-")]
+    assert len(hard) >= 30 and {"paraphrase", "bg_hard", "boundary", "distractor", "multi"} <= {q["kind"] for q in hard}
+    summary = bench.main(["--embedder", "fake"])["fake-hashing-256"]["hybrid"]["summary"]
+    assert set(summary["by_set"]) == {"original", "hard"}
+    for part in summary["by_set"].values():
+        assert {"hit@1", "hit@3", "hit@6", "mrr", "precision@6", "recall@6", "n"} <= set(part)
+        assert 0 <= part["precision@6"] <= 1 and 0 <= part["recall@6"] <= 1
+    assert set(summary["by_kind"]["multi"]) >= {"hit@1", "hit@3", "hit@6", "mrr", "recall@6"}
+
+
+def test_precision_and_recall_at_k():
+    result = {"docs": ["A", "B", "A", "C", "D", "E"], "expected": ["A", "C", "Z"], "rank": 1}
+    assert bench.precision_at_k(result) == 0.5          # 3 of 6 passages come from expected documents
+    assert bench.recall_at_k(result) == 0.667           # 2 of 3 expected documents were found

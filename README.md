@@ -189,24 +189,44 @@ Chroma. A search takes the date the question is about:
   embedded text vector-only hit@3 on the version questions fell from 1.00 to 0.60.
 - **Abstention gate:** below a calibrated similarity the question counts as not answerable.
 
-`evals/retrieval_benchmark.py` measures it on **78 labelled questions** (66 answerable, 12 not; facts, rules,
-versions by date, announced obligations, comparisons, Bulgarian questions), k = 6:
+`evals/retrieval_benchmark.py` measures it on **108 labelled questions** (96 answerable, 12 not), k = 6. The first
+78 cover facts, rules, versions by date, announced obligations, comparisons and Bulgarian questions; once they
+reached hit@3 = 1.000 they could no longer show a gain, so a **hard set of 30** was added: questions without the key
+terms, Bulgarian paraphrases, the day before and the day a new version applies, a near miss from another country,
+and questions that need two documents. The report also gives precision@6, recall@6 and every metric per question
+kind.
 
-| Embedder | Ranking | hit@1 | hit@3 | MRR | Date-filter violations | Median ms |
-|---|---|---|---|---|---|---|
-| multilingual MiniLM-L12 | vector | 0.848 | 0.985 | 0.915 | 0 | 3.5 |
-| **multilingual MiniLM-L12** | **hybrid (chosen)** | 0.803 | **1.000** | 0.899 | 0 | 3.4 |
-| multilingual mpnet-base | vector | 0.803 | 0.970 | 0.879 | 0 | 10.5 |
-| multilingual mpnet-base | hybrid | 0.848 | 1.000 | 0.919 | 0 | 10.8 |
+| Embedder | Ranking | hit@1 | hit@3 | MRR | hit@1 on the hard set | Date-filter violations | Median ms |
+|---|---|---|---|---|---|---|---|
+| multilingual MiniLM-L12 | vector | 0.792 | 0.969 | 0.877 | 0.667 | 0 | 4.0 |
+| **multilingual MiniLM-L12** | **hybrid (chosen)** | 0.740 | **1.000** | 0.866 | 0.600 | 0 | 3.9 |
+| multilingual mpnet-base | vector | 0.802 | 0.969 | 0.877 | 0.800 | 0 | 10.6 |
+| multilingual mpnet-base | hybrid | 0.812 | 1.000 | 0.899 | 0.733 | 0 | 10.6 |
 
-Hybrid trades a little hit@1 for no misses in the top 3 (the answer step reads the top passages, not only the
-first); mpnet is as good with hybrid ranking but three times slower. The last three questions were added in E5,
-phrased the way an eval case missed (*"What is the format of a Valdoria Clearance ID?"*): before the country name went
-into the keyword index, hybrid missed it even in the top 6. **An honest limit:** questions that are on topic but not
+Hybrid trades hit@1 for no misses in the top 3 (the answer step reads the top six passages, not only the first);
+mpnet ranks the first passage better but is almost three times slower, and the end-to-end evals pass without it.
+Two larger embedders, EmbeddingGemma-300m and Qwen3-Embedding-0.6B, were measured the same way
+([retrieval-embedders.md](evals/results/retrieval-embedders.md)): EmbeddingGemma reaches hybrid hit@1 0.879, but
+the abstention threshold is calibrated per embedder, so changing it is a separate step, not a swap. Three questions
+of the first set were added in E5, phrased the way an eval case missed (*"What is the format of a Valdoria Clearance
+ID?"*): before the country name went into the keyword index, hybrid missed it even in the top 6. **An honest limit:** questions that are on topic but not
 covered (a German VAT rate, payroll in Orlavia) score as high as answerable ones, so a similarity threshold alone can
-only refuse clearly off-topic questions (4 of 12 at the configured 0.40, while keeping all 66 answerable).
+only refuse clearly off-topic questions (4 of 12 at the configured 0.40, while keeping all 96 answerable).
 Saying "not in the documents" for the rest is the answer step's job. Full report:
 [evals/results/retrieval.md](evals/results/retrieval.md).
+
+**Reranker: measured, not adopted.** A cross-encoder (bge-reranker-v2-m3, int8) re-ordering the hybrid top 12 raised
+hit@1 on the benchmark from 0.740 to 0.802 ([retrieval-rerank.md](evals/results/retrieval-rerank.md)). The end-to-end
+evals said otherwise: with it the assistant failed two cases that pass without it, 0 of 2 runs each. The cross-encoder
+ranks by topic and does not know that a 2026 amendment replaces the 2024 rule, so for *"What is the Orlavia deadline
+after the amendment?"* it put the old 24-hour passages above the 4-hour amendment. The benchmark counts a hit when the
+right document is anywhere in the top k; the answer needs the right section of the version in force. It would also
+cost about 0.5 s per question, 0.6 GB of image and roughly twice the memory. The best scorer on the benchmark,
+jina-reranker-v2-base-multilingual (hit@1 0.896), was run end-to-end too: Gemma 84/86 against 86/86 without it
+([t17-jina-gemma.md](evals/results/t17-jina-gemma.md)), median turn 14.2 s against 9.9 s; for *"What is the format
+of a Valdoria Clearance ID?"* it pushed the VCP specification out of the top six both times and the assistant
+correctly said it was not in the documents. Its licence (CC BY-NC 4.0) would also rule it out for commercial use.
+The reranker stays in the code as an option (`RERANKER=<fastembed cross-encoder>`), off by default.
 
 ```bash
 python -m copilot.kb.ingest --rebuild             # build the index ahead of time (the app also syncs it at first use)

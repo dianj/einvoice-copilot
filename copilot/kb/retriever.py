@@ -23,6 +23,7 @@ from copilot import config
 from copilot.corpus.loader import corpus
 from copilot.kb.chunker import Chunk, chunk_document, date_int
 from copilot.kb.embedder import Embedder, make_embedder
+from copilot.kb.reranker import make_reranker, passage_text
 from copilot.kb.store import VectorIndex
 
 log = logging.getLogger("copilot.kb")
@@ -79,6 +80,7 @@ class Retriever:
     def __init__(self, chunks: list[Chunk], embedder: Embedder, index_path=None, include_test: bool = False):
         self.chunks = {c.chunk_id: c for c in chunks}
         self.embedder = embedder
+        self.reranker = None             # set by retriever() from RERANKER; search(rerank=True) uses it
         self.index = VectorIndex(index_path, embedder, include_test)
         self.index.sync(chunks)
         self._ids = list(self.chunks)
@@ -109,8 +111,11 @@ class Retriever:
 
     def search_sync(self, query: str, as_of: date, countries: set[str] | None = None,
                     doc_types: set[str] | None = None, k: int = 6, include_test: bool = False,
-                    hybrid: bool | None = None) -> SearchResult:
+                    hybrid: bool | None = None, rerank: bool = False) -> SearchResult:
+        """Vector (+ BM25) hits fused with RRF. With `rerank` and a reranker, the top RERANK_CANDIDATES are re-ordered
+        by the cross-encoder before the top k are kept; if it fails, the fused order stands."""
         hybrid = config.HYBRID_SEARCH if hybrid is None else hybrid
+        rerank = rerank and self.reranker is not None
 
         def ok(cid):
             return self.allowed(self.chunks[cid], as_of, countries, doc_types, include_test)
@@ -128,18 +133,30 @@ class Retriever:
                                   key=lambda hit: -hit[1])[:CANDIDATES]
             for rank, (cid, _) in enumerate(keyword_hits):
                 fused[cid] = fused.get(cid, 0) + 1 / (RRF_K + rank + 1)
-        ranked = sorted(fused, key=lambda cid: (-fused[cid], -vector_scores.get(cid, 0)))[:k]
+        ranked = sorted(fused, key=lambda cid: (-fused[cid], -vector_scores.get(cid, 0)))
+        ranked = ranked[:max(k, config.RERANK_CANDIDATES)] if rerank else ranked[:k]
         passages = [Passage(**self.chunks[cid].model_dump(exclude={"test_only", "chunk_no"}),
                             vector_score=vector_scores.get(cid), fused_score=round(fused[cid], 5))
                     for cid in ranked]
+        if rerank and passages:
+            try:
+                scores = self.reranker.rerank(query, [passage_text(p) for p in passages])
+                order = sorted(range(len(passages)), key=lambda i: (-scores[i], i))
+                passages = [passages[i] for i in order]
+            except Exception:
+                log.exception("reranker failed; keeping the hybrid order")
+            passages = passages[:k]
         top = max(vector_scores.values(), default=0.0)
         return SearchResult(query=query, as_of=as_of, passages=passages, answerable=top >= self.embedder.min_score,
                             top_vector_score=top, min_score=self.embedder.min_score)
 
     async def search(self, query: str, *, as_of: date, countries: set[str] | None = None,
-                     doc_types: set[str] | None = None, k: int = 6, include_test: bool = False) -> SearchResult:
-        """The async entry point for the graph: embedding runs on the CPU, so it goes to a worker thread."""
-        return await asyncio.to_thread(self.search_sync, query, as_of, countries, doc_types, k, include_test)
+                     doc_types: set[str] | None = None, k: int = 6, include_test: bool = False,
+                     rerank: bool = False) -> SearchResult:
+        """The async entry point for the graph: embedding and reranking run on the CPU, so they go to a worker
+        thread."""
+        return await asyncio.to_thread(self.search_sync, query, as_of, countries, doc_types, k, include_test,
+                                       None, rerank)
 
 
 def all_chunks(include_test: bool = False) -> list[Chunk]:
@@ -151,7 +168,9 @@ _building = threading.Lock()
 
 @lru_cache(maxsize=2)
 def _retriever(include_test: bool) -> Retriever:
-    return Retriever(all_chunks(include_test), make_embedder(), config.CHROMA_PATH, include_test)
+    kb = Retriever(all_chunks(include_test), make_embedder(), config.CHROMA_PATH, include_test)
+    kb.reranker = make_reranker()
+    return kb
 
 
 def retriever(include_test: bool = False) -> Retriever:

@@ -41,11 +41,13 @@ class OnnxEmbedder:
             self._model = TextEmbedding(self.name, cache_dir=self._cache_dir)
         return self._model
 
+    # passage_embed / query_embed add the model's own prefixes where it has them (e5, EmbeddingGemma, Qwen3);
+    # for the MiniLM default they are the same as embed().
     def embed_passages(self, texts):
-        return [v.tolist() for v in self._load().embed(texts)]
+        return [v.tolist() for v in self._load().passage_embed(texts)]
 
     def embed_query(self, text):
-        return next(iter(self._load().embed([text]))).tolist()
+        return next(iter(self._load().query_embed(text))).tolist()
 
 
 WORD = re.compile(r"\w+", re.U)

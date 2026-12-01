@@ -84,6 +84,40 @@ questions:
   - {id: bg-03, kind: bg, question: "Как се изчислява контролната цифра на валдорийския данъчен номер?", expected: [VD-TS-02]}
   - {id: bg-04, kind: bg, question: "Трябва ли фактурите към потребители във Валдория да минават през VCP?", expected: [VD-LAW-01, VD-FAQ-01]}
 
+
+  # --- Harder set (added after hit@3 reached 1.000 above): no key terms, Bulgarian, version boundaries, a near
+  # miss from another country, two documents. Reported apart as the "hard" set; `multi` is also scored by recall@6.
+  - {id: hd-01, kind: paraphrase, question: "What happens legally to an invoice that the Valdorian platform refuses?", expected: [VD-LAW-01, VD-FAQ-01]}
+  - {id: hd-02, kind: paraphrase, question: "Our firm made 12 million euro last year. Since when do our invoices to other companies need approval by the state platform in Valdoria?", expected: [VD-LAW-01, VD-AM-03, VD-TS-02]}
+  - {id: hd-03, kind: paraphrase, question: "How long do I have to hold on to e-invoices in Kestria before I can throw them away?", expected: [KS-LAW-01]}
+  - {id: hd-04, kind: paraphrase, question: "Is a PDF copy enough to show Kestrian tax inspectors later?", expected: [KS-LAW-01]}
+  - {id: hd-05, kind: paraphrase, question: "In Orlavia, can the customer write the invoice instead of the seller?", expected: [OL-LAW-01, OL-TS-01]}
+  - {id: hd-06, kind: paraphrase, question: "How quickly must an Orlavian shop tell the tax system about a sale made on 10 May 2026?", expected: [OL-AM-12]}
+  - {id: hd-07, kind: paraphrase, question: "What extra do I have to put on a Kestrian invoice billed in US dollars?", expected: [KS-TS-01, KS-LAW-01]}
+  - {id: hd-08, kind: paraphrase, question: "How can a buyer in Orlavia check that an invoice was really reported?", expected: [OL-LAW-01, OL-TS-01]}
+  - {id: hd-09, kind: bg_hard, question: "Какъв е срокът за повторно подаване на фактура, отхвърлена от платформата във Валдория?", expected: [VD-LAW-01, VD-FAQ-01]}
+  - {id: hd-10, kind: bg_hard, question: "Колко години трябва да се пазят електронните фактури в Кестрия?", expected: [KS-LAW-01]}
+  - {id: hd-11, kind: bg_hard, question: "Какво съдържа QR кодът на фактура в Орлавия?", expected: [OL-TS-01, OL-LAW-01]}
+  - {id: hd-12, kind: bg_hard, question: "Как се поправя грешка във вече издадена фактура?", expected: [COM-02, VD-LAW-01, VD-FAQ-01, VD-TS-02]}
+  - {id: hd-13, kind: bg_hard, as_of: 2026-04-01, question: "Каква е намалената ставка на ДДС в Кестрия?", expected: [KS-CL-01]}
+  - {id: hd-14, kind: bg_hard, question: "В какъв формат е идентификаторът, който платформата във Валдория дава на одобрена фактура?", expected: [VD-TS-02, VD-LAW-01]}
+  - {id: hd-15, kind: boundary, as_of: 2025-11-14, question: "Must the Clearance ID be stated on the invoice the buyer receives?", expected: [VD-TS-01]}
+  - {id: hd-16, kind: boundary, as_of: 2025-11-15, question: "Must the Clearance ID be stated on the invoice the buyer receives?", expected: [VD-TS-02]}
+  - {id: hd-17, kind: boundary, as_of: 2026-01-14, question: "Which reduced VAT rate does the Kestrian code list give?", expected: [KS-CL-00]}
+  - {id: hd-18, kind: boundary, as_of: 2026-01-15, question: "Which reduced VAT rate does the Kestrian code list give?", expected: [KS-CL-01]}
+  - {id: hd-19, kind: boundary, as_of: 2026-03-09, question: "From when must every VAT-registered taxpayer in Valdoria clear business-to-business invoices?", expected: [VD-LAW-01, VD-FAQ-01]}
+  - {id: hd-20, kind: boundary, as_of: 2025-11-30, question: "Within how many hours must an Orlavian invoice be reported?", expected: [OL-LAW-01, OL-TS-01]}
+  - {id: hd-21, kind: distractor, question: "What does a Kestrian tax ID look like, and does it have a check digit?", expected: [KS-TS-01]}
+  - {id: hd-22, kind: distractor, question: "Which schemeID identifies the parties on an invoice exchanged in Kestria?", expected: [KS-TS-01]}
+  - {id: hd-23, kind: distractor, question: "Which invoice type code marks a self-billed invoice?", expected: [OL-TS-01, COM-02]}
+  - {id: hd-24, kind: distractor, question: "How many digits follow the country letters in an Orlavian tax ID?", expected: [OL-TS-01]}
+  - {id: hd-25, kind: distractor, question: "Must Kestrian invoices be approved by the tax agency before they are sent?", expected: [KS-LAW-01]}
+  - {id: hd-26, kind: distractor, question: "Does the Orlavian system approve invoices before they are issued?", expected: [OL-LAW-01]}
+  - {id: hd-27, kind: multi, question: "What must a Valdorian credit note reference, both under the core model and under the national specification?", expected: [COM-02, VD-TS-02]}
+  - {id: hd-28, kind: multi, question: "Which rules apply to an Orlavian invoice besides the core model rules?", expected: [OL-TS-01, COM-02]}
+  - {id: hd-29, kind: multi, question: "What is the reduced VAT rate in Kestria now, and which rule checks it on an invoice?", expected: [KS-CL-01, KS-TS-01]}
+  - {id: hd-30, kind: multi, question: "When did real-time reporting start in Orlavia, and what is the reporting deadline now?", expected: [OL-LAW-01, OL-AM-12]}
+
   # --- Not in the documents -------------------------------------------------------------------------------------
   - {id: none-01, kind: none, answerable: false, question: "What is the standard VAT rate in Germany?"}
   - {id: none-02, kind: none, answerable: false, question: "How do I register for Peppol in Belgium?"}
