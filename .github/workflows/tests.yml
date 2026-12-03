@@ -49,7 +49,7 @@ jobs:
 
       - name: Upload Playwright traces of failed tests
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-traces
           path: test-results/
@@ -77,7 +77,7 @@ jobs:
           pip install -r requirements-dev.txt
 
       # The real ONNX embedder (the passages in the prompts must be the recorded ones); downloaded once, then cached.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: data/fastembed
           key: fastembed-${{ hashFiles('copilot/config.py') }}
@@ -87,7 +87,7 @@ jobs:
 
       - name: Upload the replay report
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: replay-report
           path: replay-results/
@@ -150,7 +150,7 @@ jobs:
           tags: einvoice-copilot:ci
           cache-from: type=gha
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with:
           version: v4.3.2
 
