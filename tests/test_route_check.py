@@ -125,9 +125,28 @@ def test_a_sure_check_keeps_a_country_rescue(graph, fake_lm, check):
     assert "clarify" not in nodes(run(graph, "What is the archiving period in Kestria?"))
 
 
-def test_a_sure_out_of_scope_check_keeps_a_country_rescue(graph, fake_lm, check):
-    # Qwen UD-Q3_K_XL dev run (2026-12-04): "corporate income tax in Kestria" was asked about ("rules or outside?")
-    # after the rescue; the grounded answer abstains on its own, so only an unsure check asks after a rescue.
-    check[0].append({"out_of_scope": 0.97, "question": 0.02})
+@pytest.mark.parametrize("answer", [{"out_of_scope": 0.97, "question": 0.02},     # Gemma's tape: sure
+                                    {"out_of_scope": 0.52, "question": 0.45}])    # Qwen UD-Q3_K_XL dev run: unsure
+def test_an_out_of_scope_check_keeps_a_country_rescue(graph, fake_lm, check, answer):
+    # 2026-12-04: "corporate income tax in Kestria" was asked about ("rules or outside?") after the rescue. Router and
+    # check both lean out of scope, so asking adds nothing: the grounded answer abstains on its own.
+    check[0].append(answer)
     fake_lm.script("route", route_json("out_of_scope"))
     assert "clarify" not in nodes(run(graph, "What is the corporate income tax rate in Kestria?"))
+
+
+def test_check_reason_after_a_country_rescue():
+    # the exact rule (review 2026-12-04): after the rescue out_of_scope -> question, ask only when the check is unsure
+    # (calibrated top p < 0.85, the MEDIUM act threshold) AND its top intent is one of ours, not out_of_scope
+    from copilot.graph.nodes.route import check_reason
+
+    def d(label, p):
+        action = Action.ACT if p >= 0.85 else Action.CONFIRM
+        return Decision("einvoice.route", label, p, None, {label: p}, {}, action, "policy", 0, None)
+    assert check_reason("out_of_scope", "question", d("question", 0.62)) == "route-unsure"     # ours, unsure: asks
+    assert check_reason("out_of_scope", "question", d("compare", 0.82)) == "route-disagrees"   # ours, unsure: asks
+    assert check_reason("out_of_scope", "question", d("question", 0.97)) is None              # sure: rescue stands
+    assert check_reason("out_of_scope", "question", d("compare", 0.90)) is None               # sure: rescue stands
+    assert check_reason("out_of_scope", "question", d("out_of_scope", 0.52)) is None          # leans out: stands
+    assert check_reason("out_of_scope", "question", d("out_of_scope", 0.97)) is None
+    assert check_reason("validate", "clarify", d("question", 0.62)) is None                   # other code rules

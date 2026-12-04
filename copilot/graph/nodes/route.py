@@ -66,12 +66,13 @@ def apply_code_rules(intent: str, countries: list[str], message: str, has_attach
 def check_reason(raw: str, intent: str, gate) -> str | None:
     """Why to ask instead of routing to `intent`, or None. Code rules stand, except the soft one that answers an
     out_of_scope message naming one of our countries as a question: the router was not sure it is about the rules
-    (Qwen UD-Q3_K_XL said out_of_scope for "Orlavia." and "Валдория и Кестрия?"), so an unsure check still asks. A
-    sure check keeps that rescue whatever it says: the grounded answer abstains on its own when the documents do not
-    cover the question ("corporate income tax in Kestria" was asked about otherwise)."""
+    (Qwen UD-Q3_K_XL said out_of_scope for "Orlavia." and "Валдория и Кестрия?"), so the check may still ask there,
+    when it points to one of our intents and is not sure of the question. When it leans out of scope too, the rescue
+    stands: the grounded answer abstains on its own ("corporate income tax in Kestria" was asked about otherwise)."""
     if intent == raw:
         return decisions.route_check(intent, gate)
-    if raw == "out_of_scope" and intent == "question" and gate.action != decisions.Action.ACT:
+    rescued = raw == "out_of_scope" and intent == "question"
+    if rescued and gate.label not in (None, "out_of_scope") and gate.action != decisions.Action.ACT:
         return decisions.route_check(intent, gate)
     return None
 

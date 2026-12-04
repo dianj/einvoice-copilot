@@ -70,11 +70,16 @@ answered "Can you help me with Kestria?" as a question with high confidence. Aft
 quantisation (re-collected and re-calibrated, T = 1.0) the check first caught only "What about the deadline?" and "The
 invoice.": the router now answered "out of scope" for every ambiguous message, and the code rule that answers a message
 naming one of our countries as a question skipped the check. The check now also runs after that rule (the router was
-not sure the message is about the rules at all) and asks when it is not sure: it catches "Orlavia." and "Валдория и
-Кестрия?" too, 4 of 6, no clear message lost; Gemma unchanged. A sure check keeps the rule's question, whatever it
-says: the first version also asked when the check surely disagreed, and then asked "rules or outside?" about "What is
-the corporate income tax rate in Kestria?" (both models' dev runs, and the replay job in CI), which the grounded answer
-declines on its own. It still asks once on "And Kestria?" after a question, where both answers count as right.
+not sure the message is about the rules at all). The exact rule there: ask only when the check is unsure (calibrated
+top p below 0.85, the act threshold of this question) AND its top intent is one of ours, not out_of_scope. It catches
+"Orlavia." and "Валдория и Кестрия?" too, 4 of 6, no clear message lost; Gemma unchanged. When the check is sure, or
+leans out of scope as well, the rule's question stands and the grounded answer declines what the documents do not
+cover. A sure check for another of our intents (say compare 0.90) also keeps the question, on purpose: it confirms
+what the rescue settled (the message is about our rules), and the question path retrieves from every country named,
+so two countries still get a cited answer; routing to the check's intent would be a third change without labelled
+cases for it. The rule changed twice on 2026-12-04: the first version also asked when the check surely disagreed, so "What is
+the corporate income tax rate in Kestria?" got "rules or outside?" on both models (the replay job in CI failed); the
+second still asked when the check was unsure but leaned out of scope (Qwen: out_of_scope 0.52). It still asks once on "And Kestria?" after a question, where both answers count as right.
 The threshold was not changed. (The one "asked although clear" case is
 a code rule: "And Kestria?" after a question was routed as a comparison of one country.)
 
