@@ -104,3 +104,22 @@ def test_route_check_unit():
     assert decisions.route_check("question", d({"question": 0.7}, "question", Action.CONFIRM)) == "route-unsure"
     context = decisions.route_context([{"role": "user", "content": "x" * 500}], True, False)
     assert context["history"] == "user: " + "x" * 300 and context["attachment"] == "an invoice is attached"
+
+
+@pytest.mark.parametrize(("message", "answer"), [
+    ("Orlavia.", {"question": 0.62, "out_of_scope": 0.3}),                     # unsure
+    ("Валдория и Кестрия?", {"compare": 0.82, "question": 0.1}),               # disagrees
+])
+def test_a_country_rescue_from_out_of_scope_is_still_checked(graph, fake_lm, check, message, answer):
+    # Qwen UD-Q3_K_XL (2026-12-04 route eval): the router said out_of_scope for every ambiguous message; the code rule
+    # "names one of our countries -> question" then skipped the check, so "Orlavia." was answered as a question.
+    check[0].append(answer)
+    fake_lm.script("route", route_json("out_of_scope"))
+    events = run(graph, message)
+    assert nodes(events) == ["route", "clarify"] and events[-1]["intent"] == "clarify"
+
+
+def test_a_sure_check_keeps_a_country_rescue(graph, fake_lm, check):
+    check[0].append({"question": 0.97, "out_of_scope": 0.02})
+    fake_lm.script("route", route_json("out_of_scope"))
+    assert "clarify" not in nodes(run(graph, "What is the archiving period in Kestria?"))

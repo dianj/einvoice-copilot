@@ -23,7 +23,7 @@ from copilot import config, decisions  # noqa: E402
 from copilot.decide import Action, Calibration, apply_temperature  # noqa: E402
 from copilot.decide.core import Decision, choose_action  # noqa: E402
 from copilot.graph import prompts  # noqa: E402
-from copilot.graph.nodes.route import apply_code_rules, detect_countries  # noqa: E402
+from copilot.graph.nodes.route import apply_code_rules, check_applies, detect_countries  # noqa: E402
 from copilot.llm import complete_json  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -83,7 +83,7 @@ def grade(suffix: str = "") -> dict:
         asked = row["final"] == "clarify"
         alone[outcome(expected, asked, row["final"])] += 1
         reason = None
-        if not asked and row["final"] == row["raw"]:          # code rules decided otherwise: they stand
+        if not asked and check_applies(row["raw"], row["final"]):   # as the route node
             reason = decisions.route_check(row["final"], gate_decision(gates[row["id"]], cal, model))
         result = outcome(expected, asked or reason is not None, row["final"])
         checked[result] += 1

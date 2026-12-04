@@ -60,15 +60,19 @@ decisions about the draft are ordinary messages; both models then separated ever
 | Qwen, router alone | 30 | 0 | 0 | 6 | 0 |
 | Qwen, router + check | 30 | **4** | 0 | **2** | 0 |
 | Qwen UD-Q3_K_XL, router alone | 30 | 0 | 0 | 6 | 0 |
-| Qwen UD-Q3_K_XL, router + check | 29 | **2** | 0 | **4** | 1 |
+| Qwen UD-Q3_K_XL, router + check (first) | 29 | 2 | 0 | 4 | 1 |
+| Qwen UD-Q3_K_XL, router + check (now) | 29 | **4** | 0 | **2** | 1 |
 
 The check costs no right routes and no extra questions on clear messages; it turns some guesses on ambiguous messages
 into a question. With Gemma it caught "Orlavia." ("Do it." and "The invoice." were already asked about by code
 rules); with Qwen it caught "What about the deadline?", "Do it.", "Валдория и Кестрия?" and "The invoice.". Both still
 answered "Can you help me with Kestria?" as a question with high confidence. After the switch to the UD-Q3_K_XL
-quantisation (re-collected and re-calibrated, T = 1.0) Qwen is surer of its route: the check caught only "What about the
-deadline?" and "The invoice.", and asked once on "And Kestria?" after a question, where both answers count as right.
-The threshold was not changed for it. (The one "asked although clear" case is
+quantisation (re-collected and re-calibrated, T = 1.0) the check first caught only "What about the deadline?" and "The
+invoice.": the router now answered "out of scope" for every ambiguous message, and the code rule that answers a message
+naming one of our countries as a question skipped the check. The check now also runs after that rule (the router was
+not sure the message is about the rules at all) and catches "Orlavia." and "Валдория и Кестрия?" too: 4 of 6, no clear
+message lost; Gemma unchanged. It still asks once on "And Kestria?" after a question, where both answers count as right.
+The threshold was not changed. (The one "asked although clear" case is
 a code rule: "And Kestria?" after a question was routed as a comparison of one country.)
 
 Checked live through the API with Gemma: "Orlavia." got the clarifying question; a clear question was answered;

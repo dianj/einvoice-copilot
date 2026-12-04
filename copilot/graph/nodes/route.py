@@ -63,6 +63,14 @@ def apply_code_rules(intent: str, countries: list[str], message: str, has_attach
     return intent, ""
 
 
+def check_applies(raw: str, intent: str) -> bool:
+    """Whether the route check may second-guess `intent`. Code rules stand, except the soft one that answers an
+    out_of_scope message naming one of our countries as a question: there the router was not sure it is about the
+    rules at all (Qwen UD-Q3_K_XL said out_of_scope for "Orlavia." and "Валдория и Кестрия?"), so the check still runs.
+    """
+    return intent == raw or (raw == "out_of_scope" and intent == "question")
+
+
 @traced("route")
 async def route(state) -> dict:
     message = state["user_input"]
@@ -94,9 +102,9 @@ async def route(state) -> dict:
         notes.append(text(language(message), "no_skip_validation"))
     if check is not None:
         gate = await check                    # never raises: no usable answer keeps the model's intent
-        reason = decisions.route_check(intent, gate) if intent == raw else None   # code rules stand
+        reason = decisions.route_check(intent, gate) if check_applies(raw, intent) else None   # code rules stand
         decisions.trace(gate, gate.action.value, f"clarify ({reason})" if reason else
-                        ("kept the router's intent" if intent == raw else "code rule decided"))
+                        ("kept the router's intent" if check_applies(raw, intent) else "code rule decided"))
         if reason:
             ranked = sorted(gate.probs, key=gate.probs.get, reverse=True)
             options = list(dict.fromkeys([intent, *ranked]))[:2]
