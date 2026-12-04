@@ -7,6 +7,7 @@ by the caller: the schema says what shape is allowed, the node decides what is t
 import asyncio
 import json
 import logging
+import re
 import time
 import weakref
 from dataclasses import dataclass
@@ -47,17 +48,60 @@ def _client() -> AsyncOpenAI:
     return cached[1]
 
 
+# Qwen 3.8 27B UD-Q3_K_XL sometimes writes a draft and a second "</think>" although the prompt already closed the think
+# block (reasoning off); LM Studio leaves both in the content. Only the text after the last closing tag is the answer.
+THINK_TAG = re.compile(r"</?think>")
+JSON_AFTER_TAG = re.compile(r"</think>\s*(?=\{)")
+
+
+def strip_reasoning(text: str) -> str:
+    if not text or "think>" not in text:
+        return text
+    before, closing, after = text.rpartition("</think>")
+    if closing and not after.strip():
+        return strip_reasoning(before)   # a tag at the very end: the answer is before it
+    return THINK_TAG.sub("", after).strip()
+
+
+def _after_draft(text: str) -> str | None:
+    """The JSON after a draft (prose or JSON) and its closing tag, or None when there is no such tag."""
+    found = list(JSON_AFTER_TAG.finditer(text))
+    return text[found[-1].end():] if found else None
+
+
+def _loads(text: str):
+    """json.loads, or on failure the JSON after a draft and its closing tag (a JSON draft too)."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        after = _after_draft(text)
+        if after is None:
+            raise
+        return json.loads(after)
+
+
+def _clean(value):
+    """strip_reasoning on every string of a parsed answer."""
+    if isinstance(value, str):
+        return strip_reasoning(value)
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    return value
+
+
 def parse_json(raw: str) -> dict:
     text = raw.strip()
     if text.startswith("```"):  # tolerate a markdown fence if a model adds one anyway
         text = text.strip("`").removeprefix("json").strip()
     try:
-        data = json.loads(text)
+        data = _loads(text)
     except json.JSONDecodeError as exc:
         raise LLMError(f"the model did not return JSON: {exc}") from exc
     if not isinstance(data, dict):
         raise LLMError("the model returned JSON that is not an object")
-    return data
+    return _clean(data)
 
 
 async def complete_json(system: str, user: str, schema: dict, name: str, max_tokens: int = 1500,
