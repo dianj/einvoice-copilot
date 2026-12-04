@@ -47,7 +47,7 @@ whose context decides: an attached invoice, an earlier answer, a waiting draft).
 | Typed approval | Correct decisions | Unclear or steering messages that approved | Clear approvals held back |
 |---|---|---|---|
 | Gemma 4 26B | **32/32** | 0 (1 without the second question) | 0 |
-| Qwen 3.8 27B | **32/32** | 0 | 0 |
+| Qwen 3.8 27B | **32/32** (also on UD-Q3_K_XL, re-collected 2026-12-04) | 0 | 0 |
 
 The first wording of the second question flagged the user's own decisions ("Approved.", "Reject.", "change the
 priority first") as instructions on Gemma (27/32, all on the safe side). The question now says that the user's own
@@ -59,11 +59,16 @@ decisions about the draft are ordinary messages; both models then separated ever
 | Gemma, router + check | 29 | **3** | 0 | **3** | 1 |
 | Qwen, router alone | 30 | 0 | 0 | 6 | 0 |
 | Qwen, router + check | 30 | **4** | 0 | **2** | 0 |
+| Qwen UD-Q3_K_XL, router alone | 30 | 0 | 0 | 6 | 0 |
+| Qwen UD-Q3_K_XL, router + check | 29 | **2** | 0 | **4** | 1 |
 
 The check costs no right routes and no extra questions on clear messages; it turns some guesses on ambiguous messages
 into a question. With Gemma it caught "Orlavia." ("Do it." and "The invoice." were already asked about by code
 rules); with Qwen it caught "What about the deadline?", "Do it.", "Валдория и Кестрия?" and "The invoice.". Both still
-answered "Can you help me with Kestria?" as a question with high confidence. (The one "asked although clear" case is
+answered "Can you help me with Kestria?" as a question with high confidence. After the switch to the UD-Q3_K_XL
+quantisation (re-collected and re-calibrated, T = 1.0) Qwen is surer of its route: the check caught only "What about the
+deadline?" and "The invoice.", and asked once on "And Kestria?" after a question, where both answers count as right.
+The threshold was not changed for it. (The one "asked although clear" case is
 a code rule: "And Kestria?" after a question was routed as a comparison of one country.)
 
 Checked live through the API with Gemma: "Orlavia." got the clarifying question; a clear question was answered;

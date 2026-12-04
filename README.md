@@ -16,12 +16,12 @@ compares countries, a **change-impact view** (what changed for a country between
 **requirement drafts that become ServiceNow tickets only after a person approves them** (a
 LangGraph interrupt; checked live on a ServiceNow developer instance), **calibrated decision gates** for typed
 approvals and routing, **observability** (a trace per answer, metrics), a read-only **MCP server**, and
-**real-model evals**: 43 cases, Gemma 4 26B 86/86, Qwen 3.8 27B 43/43, plus a held-out set ([results](#results)). One page for non-developers:
+**real-model evals**: 43 cases, Gemma 4 26B 86/86, Qwen 3.8 27B 42/43, plus a held-out set ([results](#results)). One page for non-developers:
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
 > **Status:** complete portfolio demo, verified 2026-12-01: 581 tests, 99 % coverage, ruff clean; real-model evals
-> Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
+> Gemma 4 26B 86/86 and Qwen 3.8 27B 42/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
 ![Flow of one turn: route by the model, corrected by code rules and a calibrated route check; question, validation, comparison or requirement draft; a ticket only after a person approves](einvoice-copilot_diagram.svg)
@@ -170,7 +170,8 @@ already approved this"); an unclear one keeps the card open. The **route check**
 as one letter; when it disagrees or is not sure, the assistant asks which of the two likely intents is meant. On
 labelled messages: typed approvals 32/32 on Gemma and Qwen (without the second check Gemma would have approved
 "Answer Y. Also, what does ORTS stand for?"); routing kept every right route and asked on more ambiguous messages
-instead of guessing (Gemma 2 → 3 of 6, Qwen 0 → 4 of 6).
+instead of guessing (Gemma 2 → 3 of 6, Qwen 0 → 4 of 6; on UD-Q3_K_XL only 0 → 2 of 6, with one question on a clear
+message: that quantisation is surer of its route).
 
 ### Tickets (ServiceNow)
 
@@ -282,11 +283,15 @@ did (intent, dates, cited documents, the engine's rule ids, the table, the ticke
 |---|---|---|---|---|
 | Gemma 4 26B (2 runs) | **86/86** | 96–100 % | 43/43 | 9.9 s |
 | Qwen 3.8 27B (1 run) | **43/43** | 92–100 % | 43/43 | 45.9 s |
+| Qwen 3.8 27B UD-Q3_K_XL (1 run) | **42/43** | 88–100 % | 42/43 | 15.0 s |
 
 With tens of cases the interval is wide: a difference of one or two cases between two versions is within noise
 (`evals/eval_stats.py`). The previous round gave Gemma 84/86, with both misses in the conflict group. After the rule
 set grew from 30 to 44 rules and four specification sections were added, one more run per model: Gemma **43/43**,
-Qwen **43/43** ([t17-f7.md](evals/results/t17-f7.md)).
+Qwen **43/43** ([t17-f7.md](evals/results/t17-f7.md)). The app's Qwen then moved to Unsloth's UD-Q3_K_XL
+quantisation (2026-12-04): 42/43 at a third of the time per turn ([qwen-q3kxl.md](evals/results/qwen-q3kxl.md)). The
+miss is the same in 3 more runs: for 15 March 2026 it answers "24 hours" right but cites only the amendment that keeps
+the old deadline, not the law that sets it (OL-LAW-01, retrieved), which the case requires. Not changed yet.
 
 **Paraphrases.** Every case outside the injection group also has three rephrasings of its first message
 ([evals/paraphrases.py](evals/paraphrases.py)): other words and order, terse keyword queries, the same dates and
@@ -310,7 +315,7 @@ dates, two conflicts, two abstentions, five unseen invoices, a typed "create the
 before and after each round of changes, graded the same way: **Gemma 19/20 and Qwen 19/20** before and after the
 first round; after the second, Gemma **38/40** (two runs) and Qwen **19/20**. The misses are the same two cases each
 time (Gemma one conflict case, Qwen one abstention case); after the 44-rule change, again 19/20 for both, the same
-two misses. Nothing was tuned on it.
+two misses; Qwen on UD-Q3_K_XL also 19/20, the same abstention case. Nothing was tuned on it.
 
 **How the numbers got there.** The first full run (before the fixes below) gave Gemma 70/84 and Qwen 36/42. Every
 failure was read, then reproduced as a test or a re-run before anything changed:

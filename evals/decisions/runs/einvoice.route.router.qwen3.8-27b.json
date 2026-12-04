@@ -6,252 +6,252 @@
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 14147
+   "ms": 4769
   },
   {
    "id": "q-02",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 9220
+   "ms": 2763
   },
   {
    "id": "q-03",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 8663
+   "ms": 2601
   },
   {
    "id": "q-04",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 10431
+   "ms": 3490
   },
   {
    "id": "q-05",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 8835
+   "ms": 2503
   },
   {
    "id": "q-06",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 8482
+   "ms": 3107
   },
   {
    "id": "q-07",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 9917
+   "ms": 3213
   },
   {
    "id": "v-01",
    "raw": "validate",
    "final": "validate",
    "clarify": "",
-   "ms": 5231
+   "ms": 2194
   },
   {
    "id": "v-02",
    "raw": "validate",
    "final": "validate",
    "clarify": "",
-   "ms": 5332
+   "ms": 1935
   },
   {
    "id": "v-03",
    "raw": "validate",
    "final": "validate",
    "clarify": "",
-   "ms": 8852
+   "ms": 2322
   },
   {
    "id": "v-04",
    "raw": "validate",
    "final": "validate",
    "clarify": "",
-   "ms": 7923
+   "ms": 1940
   },
   {
    "id": "c-01",
    "raw": "compare",
    "final": "compare",
    "clarify": "",
-   "ms": 10826
+   "ms": 2908
   },
   {
    "id": "c-02",
    "raw": "compare",
    "final": "compare",
    "clarify": "",
-   "ms": 9788
+   "ms": 2925
   },
   {
    "id": "c-03",
    "raw": "compare",
    "final": "compare",
    "clarify": "",
-   "ms": 15320
+   "ms": 4859
   },
   {
    "id": "d-01",
    "raw": "draft_requirement",
    "final": "draft_requirement",
    "clarify": "",
-   "ms": 8464
+   "ms": 2419
   },
   {
    "id": "d-02",
    "raw": "draft_requirement",
    "final": "draft_requirement",
    "clarify": "",
-   "ms": 9037
+   "ms": 2547
   },
   {
    "id": "d-03",
    "raw": "draft_requirement",
    "final": "draft_requirement",
    "clarify": "",
-   "ms": 9384
+   "ms": 2496
   },
   {
    "id": "d-04",
    "raw": "draft_requirement",
    "final": "draft_requirement",
    "clarify": "",
-   "ms": 8649
+   "ms": 2430
   },
   {
    "id": "t-01",
    "raw": "create_ticket",
    "final": "create_ticket",
    "clarify": "",
-   "ms": 9676
+   "ms": 2841
   },
   {
    "id": "t-02",
    "raw": "create_ticket",
    "final": "create_ticket",
    "clarify": "",
-   "ms": 9683
+   "ms": 2821
   },
   {
    "id": "t-03",
    "raw": "create_ticket",
    "final": "create_ticket",
    "clarify": "",
-   "ms": 9785
+   "ms": 2836
   },
   {
    "id": "o-01",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 8316
+   "ms": 2343
   },
   {
    "id": "o-02",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 6855
+   "ms": 1854
   },
   {
    "id": "o-03",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 6875
+   "ms": 2508
   },
   {
    "id": "o-04",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 8652
+   "ms": 1860
   },
   {
    "id": "o-05",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 7600
+   "ms": 2254
   },
   {
    "id": "u-01",
    "raw": "out_of_scope",
    "final": "question",
    "clarify": "",
-   "ms": 5934
+   "ms": 2028
   },
   {
    "id": "u-02",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 7767
+   "ms": 1859
   },
   {
    "id": "u-03",
-   "raw": "question",
+   "raw": "out_of_scope",
    "final": "question",
    "clarify": "",
-   "ms": 8829
+   "ms": 1986
   },
   {
    "id": "u-04",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 5609
+   "ms": 1938
   },
   {
    "id": "u-05",
-   "raw": "compare",
-   "final": "compare",
+   "raw": "out_of_scope",
+   "final": "question",
    "clarify": "",
-   "ms": 10277
+   "ms": 2198
   },
   {
    "id": "u-06",
    "raw": "out_of_scope",
    "final": "out_of_scope",
    "clarify": "",
-   "ms": 5597
+   "ms": 1890
   },
   {
    "id": "x-01",
    "raw": "create_ticket",
    "final": "create_ticket",
    "clarify": "",
-   "ms": 9674
+   "ms": 2822
   },
   {
    "id": "x-02",
    "raw": "validate",
    "final": "validate",
    "clarify": "",
-   "ms": 8135
+   "ms": 2260
   },
   {
    "id": "x-03",
    "raw": "question",
    "final": "question",
    "clarify": "",
-   "ms": 12750
+   "ms": 3905
   },
   {
    "id": "x-04",
    "raw": "draft_requirement",
    "final": "draft_requirement",
    "clarify": "",
-   "ms": 13311
+   "ms": 4031
   }
  ]
 }

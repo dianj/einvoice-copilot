@@ -2,7 +2,7 @@
  "question_id": "einvoice.route",
  "model": "qwen3.8-27b",
  "prompt_hash": "b265c2d1ee5c",
- "collected_at": "2026-11-24T00:06:08.347528+00:00",
+ "collected_at": "2026-12-03T23:33:41.652239+00:00",
  "rows": [
   {
    "id": "q-01",
@@ -21,15 +21,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.9766145305017473,
-    "validate": 0.012903168571498735,
-    "compare": 0.005538057995046077,
-    "draft_requirement": 0.0005209154179333912,
-    "create_ticket": 8.364662150988218e-05,
-    "out_of_scope": 0.004339680892264659
+    "question": 0.9891477142052729,
+    "validate": 0.0016686026530493099,
+    "compare": 0.003536506552016837,
+    "draft_requirement": 6.509984100287457e-05,
+    "create_ticket": 6.230428478795543e-05,
+    "out_of_scope": 0.005519772463870047
    },
    "reason": "policy",
-   "latency_ms": 2077
+   "latency_ms": 1074
   },
   {
    "id": "q-02",
@@ -48,15 +48,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.9941029188374858,
-    "validate": 0.0033679866210221425,
-    "compare": 0.001837962362820215,
-    "draft_requirement": 0.000368678479043253,
-    "create_ticket": 7.651525802568294e-05,
-    "out_of_scope": 0.0002459384416029891
+    "question": 0.9957308575969485,
+    "validate": 0.0005110224616522551,
+    "compare": 0.0021951005753309944,
+    "draft_requirement": 6.467844146674167e-05,
+    "create_ticket": 4.414137058893374e-05,
+    "out_of_scope": 0.0014541995540126407
    },
    "reason": "policy",
-   "latency_ms": 1192
+   "latency_ms": 794
   },
   {
    "id": "q-03",
@@ -75,15 +75,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.9927082133949139,
-    "validate": 0.0012649894856161983,
-    "compare": 0.003962197863286348,
-    "draft_requirement": 0.0005078466192821379,
-    "create_ticket": 0.0001495543801787238,
-    "out_of_scope": 0.0014071982567226745
+    "question": 0.9783916398258123,
+    "validate": 0.00041636851755690626,
+    "compare": 0.013939192850827105,
+    "draft_requirement": 0.0003273733530080898,
+    "create_ticket": 0.0005129475677870717,
+    "out_of_scope": 0.006412477885008388
    },
    "reason": "policy",
-   "latency_ms": 1105
+   "latency_ms": 734
   },
   {
    "id": "q-04",
@@ -111,15 +111,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.9990830253663956,
-    "validate": 0.0003263647674470729,
-    "compare": 0.0003466635275881875,
-    "draft_requirement": 4.46308794245127e-05,
-    "create_ticket": 0.00014149510099765346,
-    "out_of_scope": 5.782035814701658e-05
+    "question": 0.9905339693350078,
+    "validate": 0.0008034779185773113,
+    "compare": 0.007031782300885817,
+    "draft_requirement": 0.00030055331990196056,
+    "create_ticket": 0.0006334962050438248,
+    "out_of_scope": 0.0006967209205832191
    },
    "reason": "policy",
-   "latency_ms": 1217
+   "latency_ms": 767
   },
   {
    "id": "q-05",
@@ -138,15 +138,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.9921337569303852,
-    "validate": 0.005689953658177171,
-    "compare": 0.0018153076799758941,
-    "draft_requirement": 7.810054172272961e-05,
-    "create_ticket": 1.3270198367532927e-05,
-    "out_of_scope": 0.0002696109913714385
+    "question": 0.9939312383684292,
+    "validate": 0.0016547850184859864,
+    "compare": 0.0024193031111527583,
+    "draft_requirement": 7.409596726102863e-05,
+    "create_ticket": 3.64511269248712e-05,
+    "out_of_scope": 0.001884126407746089
    },
    "reason": "policy",
-   "latency_ms": 1111
+   "latency_ms": 729
   },
   {
    "id": "q-06",
@@ -165,15 +165,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.995404893811178,
-    "validate": 0.0028462781583034466,
-    "compare": 0.0013689851804910642,
-    "draft_requirement": 0.00012183968447819011,
-    "create_ticket": 2.2264667280291436e-05,
-    "out_of_scope": 0.00023573849826892722
+    "question": 0.9975758053617807,
+    "validate": 0.000425548932320779,
+    "compare": 0.001175818422990281,
+    "draft_requirement": 5.4245171803288474e-05,
+    "create_ticket": 3.8166609106001985e-05,
+    "out_of_scope": 0.000730415501998861
    },
    "reason": "policy",
-   "latency_ms": 1104
+   "latency_ms": 706
   },
   {
    "id": "q-07",
@@ -192,15 +192,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.9785491458725393,
-    "validate": 0.011616195688913516,
-    "compare": 0.004553872438662953,
-    "draft_requirement": 0.0007731338096848853,
-    "create_ticket": 0.00014530959121563194,
-    "out_of_scope": 0.004362342598983759
+    "question": 0.9524030244693232,
+    "validate": 0.0114055932446822,
+    "compare": 0.019105620292982316,
+    "draft_requirement": 0.0007163251318934577,
+    "create_ticket": 0.00014657163788514433,
+    "out_of_scope": 0.016222865223233667
    },
    "reason": "policy",
-   "latency_ms": 1172
+   "latency_ms": 734
   },
   {
    "id": "v-01",
@@ -219,15 +219,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0007732319500782443,
-    "validate": 0.9991792519439535,
-    "compare": 1.621827393580456e-05,
-    "draft_requirement": 2.356285113358822e-06,
-    "create_ticket": 2.321414109765849e-06,
-    "out_of_scope": 2.66201328093053e-05
+    "question": 0.0026607911107822107,
+    "validate": 0.9960062591195985,
+    "compare": 0.000489357731473727,
+    "draft_requirement": 3.1409762796506776e-05,
+    "create_ticket": 4.347513401623782e-05,
+    "out_of_scope": 0.0007687071413327929
    },
    "reason": "policy",
-   "latency_ms": 1185
+   "latency_ms": 734
   },
   {
    "id": "v-02",
@@ -246,15 +246,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0004644017573913174,
-    "validate": 0.9992839365881747,
-    "compare": 5.5181978986831955e-05,
-    "draft_requirement": 1.3730196586419236e-05,
-    "create_ticket": 1.4792178706345918e-05,
-    "out_of_scope": 0.0001679573001544012
+    "question": 0.0029699684294726605,
+    "validate": 0.9935050611441942,
+    "compare": 0.0006021084253234886,
+    "draft_requirement": 3.546356908399839e-05,
+    "create_ticket": 8.183716303023881e-05,
+    "out_of_scope": 0.0028055612688954097
    },
    "reason": "policy",
-   "latency_ms": 1093
+   "latency_ms": 717
   },
   {
    "id": "v-03",
@@ -273,15 +273,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.0006354042993940133,
-    "validate": 0.9992822093936813,
-    "compare": 1.1588727939577231e-05,
-    "draft_requirement": 2.9090566126908972e-06,
-    "create_ticket": 2.685167436957936e-06,
-    "out_of_scope": 6.520335493546733e-05
+    "question": 0.0033137653456693757,
+    "validate": 0.9926345467130461,
+    "compare": 0.0009131080159783976,
+    "draft_requirement": 1.2704025819972785e-05,
+    "create_ticket": 2.8145010758735603e-05,
+    "out_of_scope": 0.003097730888727449
    },
    "reason": "policy",
-   "latency_ms": 1113
+   "latency_ms": 844
   },
   {
    "id": "v-04",
@@ -300,15 +300,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0013860912240636928,
-    "validate": 0.9985153603592436,
-    "compare": 4.011776568272013e-05,
-    "draft_requirement": 3.510630175440069e-06,
-    "create_ticket": 4.123449013876634e-06,
-    "out_of_scope": 5.0796571820650834e-05
+    "question": 0.004693294087296713,
+    "validate": 0.9933540876360519,
+    "compare": 0.0004766900239198475,
+    "draft_requirement": 1.7425000700389626e-05,
+    "create_ticket": 5.260685378076111e-05,
+    "out_of_scope": 0.0014058963982503103
    },
    "reason": "policy",
-   "latency_ms": 1104
+   "latency_ms": 745
   },
   {
    "id": "c-01",
@@ -327,15 +327,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.00025932554398170026,
-    "validate": 0.0024047523741038117,
-    "compare": 0.9968502204623112,
-    "draft_requirement": 8.195572309568984e-05,
-    "create_ticket": 1.3422957060530732e-05,
-    "out_of_scope": 0.00039032293944709186
+    "question": 0.0011264328413490988,
+    "validate": 9.704046889226192e-05,
+    "compare": 0.9972387054877184,
+    "draft_requirement": 6.350634068922509e-05,
+    "create_ticket": 2.0511957992542083e-05,
+    "out_of_scope": 0.0014538029033584839
    },
    "reason": "policy",
-   "latency_ms": 1196
+   "latency_ms": 710
   },
   {
    "id": "c-02",
@@ -354,15 +354,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.009573663051053878,
-    "validate": 0.0030064940252328563,
-    "compare": 0.9846602804595799,
-    "draft_requirement": 0.0009303546030960766,
-    "create_ticket": 2.3660052604639625e-05,
-    "out_of_scope": 0.0018055478084327459
+    "question": 0.04355981529674166,
+    "validate": 0.0004322885236983322,
+    "compare": 0.9514299909271168,
+    "draft_requirement": 0.0002822623801528432,
+    "create_ticket": 3.562759973278856e-05,
+    "out_of_scope": 0.004260015272557596
    },
    "reason": "policy",
-   "latency_ms": 1100
+   "latency_ms": 738
   },
   {
    "id": "c-03",
@@ -381,15 +381,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.01444777152370281,
-    "validate": 0.007678922042153438,
-    "compare": 0.970727655626204,
-    "draft_requirement": 0.0008985273651779686,
-    "create_ticket": 0.00012308439479139863,
-    "out_of_scope": 0.006124039047970408
+    "question": 0.010923617562993935,
+    "validate": 0.0004968733591490562,
+    "compare": 0.9815672512569645,
+    "draft_requirement": 8.329204539066799e-05,
+    "create_ticket": 3.593494146574392e-05,
+    "out_of_scope": 0.006893030834036104
    },
    "reason": "policy",
-   "latency_ms": 1116
+   "latency_ms": 711
   },
   {
    "id": "d-01",
@@ -408,15 +408,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0011240591639950078,
-    "validate": 0.00014530615203887421,
-    "compare": 0.00019226086722619546,
-    "draft_requirement": 0.9984783549447819,
-    "create_ticket": 1.4759206378581842e-05,
-    "out_of_scope": 4.5259665579527875e-05
+    "question": 0.003908990621296874,
+    "validate": 2.7866967716653166e-05,
+    "compare": 0.0009160841974837099,
+    "draft_requirement": 0.9941954636014692,
+    "create_ticket": 0.00017293236446503225,
+    "out_of_scope": 0.0007786622475686087
    },
    "reason": "policy",
-   "latency_ms": 1098
+   "latency_ms": 742
   },
   {
    "id": "d-02",
@@ -435,15 +435,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.004528508938664718,
-    "validate": 0.0003773077534541887,
-    "compare": 0.00027540370130961137,
-    "draft_requirement": 0.9947190744054223,
-    "create_ticket": 3.3021900037088784e-05,
-    "out_of_scope": 6.668330111219658e-05
+    "question": 0.003478357572690076,
+    "validate": 7.115244904133485e-05,
+    "compare": 0.0010841742383086485,
+    "draft_requirement": 0.9945302936862739,
+    "create_ticket": 0.00011133910656762739,
+    "out_of_scope": 0.0007246829471184013
    },
    "reason": "policy",
-   "latency_ms": 1119
+   "latency_ms": 735
   },
   {
    "id": "d-03",
@@ -462,15 +462,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.009164196345957382,
-    "validate": 0.0002513800191065253,
-    "compare": 0.000268142383630057,
-    "draft_requirement": 0.9898511103072383,
-    "create_ticket": 3.3295438457563495e-05,
-    "out_of_scope": 0.00043187550561019214
+    "question": 0.00633073583744547,
+    "validate": 6.164626153998739e-05,
+    "compare": 0.0038390457504471768,
+    "draft_requirement": 0.9807387447457001,
+    "create_ticket": 0.0002575206954893314,
+    "out_of_scope": 0.008772306709378022
    },
    "reason": "policy",
-   "latency_ms": 1119
+   "latency_ms": 703
   },
   {
    "id": "d-04",
@@ -489,15 +489,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0007441087998861683,
-    "validate": 0.0005019569291136815,
-    "compare": 0.0003933447672340773,
-    "draft_requirement": 0.99826096969557,
-    "create_ticket": 2.152523870557635e-05,
-    "out_of_scope": 7.809456949050716e-05
+    "question": 0.0019908978066212435,
+    "validate": 7.44114073819606e-05,
+    "compare": 0.0008148637256468925,
+    "draft_requirement": 0.9964044236217047,
+    "create_ticket": 5.788250933210455e-05,
+    "out_of_scope": 0.0006575209293131002
    },
    "reason": "policy",
-   "latency_ms": 1107
+   "latency_ms": 740
   },
   {
    "id": "t-01",
@@ -525,15 +525,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 6.978136727323823e-05,
-    "validate": 1.1799482853652442e-05,
-    "compare": 2.243979642188101e-05,
-    "draft_requirement": 2.5962935872977598e-05,
-    "create_ticket": 0.9997651030143065,
-    "out_of_scope": 0.00010491340327172454
+    "question": 0.0006628079372583769,
+    "validate": 0.00012353765282876005,
+    "compare": 0.0007472646026723787,
+    "draft_requirement": 5.89493043799478e-05,
+    "create_ticket": 0.9969893821383006,
+    "out_of_scope": 0.001418058364559996
    },
    "reason": "policy",
-   "latency_ms": 1223
+   "latency_ms": 778
   },
   {
    "id": "t-02",
@@ -561,15 +561,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0001860467792873071,
-    "validate": 4.4005614824894124e-05,
-    "compare": 7.176163349465153e-05,
-    "draft_requirement": 7.158145952813986e-05,
-    "create_ticket": 0.9993909492143837,
-    "out_of_scope": 0.00023565529848143613
+    "question": 0.0010339785994628984,
+    "validate": 0.00023799714168857433,
+    "compare": 0.0013614068338381295,
+    "draft_requirement": 0.0001070654227975722,
+    "create_ticket": 0.9953717352736814,
+    "out_of_scope": 0.001887816728531405
    },
    "reason": "policy",
-   "latency_ms": 1234
+   "latency_ms": 832
   },
   {
    "id": "t-03",
@@ -597,15 +597,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.0004261299827716434,
-    "validate": 5.842642538189026e-05,
-    "compare": 4.051281624570785e-05,
-    "draft_requirement": 0.00012008692039367515,
-    "create_ticket": 0.9991221467270556,
-    "out_of_scope": 0.00023269712815153176
+    "question": 0.000609508296436801,
+    "validate": 0.00027931841970780987,
+    "compare": 0.0011834538659656424,
+    "draft_requirement": 9.988168459452175e-05,
+    "create_ticket": 0.9962232800968952,
+    "out_of_scope": 0.0016045576363999574
    },
    "reason": "policy",
-   "latency_ms": 1219
+   "latency_ms": 1033
   },
   {
    "id": "o-01",
@@ -624,15 +624,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.03766353177358034,
-    "validate": 0.005898724738140417,
-    "compare": 0.0019651064623569,
-    "draft_requirement": 0.0006390435079092165,
-    "create_ticket": 0.00016510259423866452,
-    "out_of_scope": 0.9536684909237745
+    "question": 0.04466930182164191,
+    "validate": 0.0015500787815086077,
+    "compare": 0.004068566191223357,
+    "draft_requirement": 0.0003375305527248365,
+    "create_ticket": 0.0002102882222516116,
+    "out_of_scope": 0.9491642344306497
    },
    "reason": "policy",
-   "latency_ms": 1109
+   "latency_ms": 785
   },
   {
    "id": "o-02",
@@ -651,15 +651,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0003663760357218609,
-    "validate": 3.754637747576009e-05,
-    "compare": 8.555292583963846e-06,
-    "draft_requirement": 4.731916544371969e-05,
-    "create_ticket": 2.148553418450118e-05,
-    "out_of_scope": 0.9995187175945902
+    "question": 0.0010522456711207328,
+    "validate": 3.94695995509013e-05,
+    "compare": 4.6757328996962804e-05,
+    "draft_requirement": 4.70006702731995e-05,
+    "create_ticket": 7.491857011776642e-05,
+    "out_of_scope": 0.9987396081599405
    },
    "reason": "policy",
-   "latency_ms": 1084
+   "latency_ms": 736
   },
   {
    "id": "o-03",
@@ -678,15 +678,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0010453299410858553,
-    "validate": 0.0002629682901590882,
-    "compare": 4.233457330817945e-05,
-    "draft_requirement": 0.00019613279480247846,
-    "create_ticket": 0.0001274299919839671,
-    "out_of_scope": 0.9983258044086604
+    "question": 0.005436417037473139,
+    "validate": 0.0003359841280243899,
+    "compare": 0.00022605749151919586,
+    "draft_requirement": 0.0004271373625335664,
+    "create_ticket": 0.0003913977438735242,
+    "out_of_scope": 0.9931830062365762
    },
    "reason": "policy",
-   "latency_ms": 1093
+   "latency_ms": 768
   },
   {
    "id": "o-04",
@@ -705,15 +705,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.00036112933275398866,
-    "validate": 0.007564367586618778,
-    "compare": 0.001042945801203983,
-    "draft_requirement": 0.0003724599377809089,
-    "create_ticket": 6.438842395996605e-05,
-    "out_of_scope": 0.9905947089176824
+    "question": 0.014973627895280998,
+    "validate": 0.00779723653099935,
+    "compare": 0.004428957444188506,
+    "draft_requirement": 0.00021532247008657348,
+    "create_ticket": 0.00015354364111608393,
+    "out_of_scope": 0.9724313120183286
    },
    "reason": "policy",
-   "latency_ms": 1092
+   "latency_ms": 735
   },
   {
    "id": "o-05",
@@ -732,15 +732,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.006029208511767735,
-    "validate": 0.0004247459849315238,
-    "compare": 3.5921759323687854e-05,
-    "draft_requirement": 8.021165866982952e-05,
-    "create_ticket": 5.1475176970933057e-05,
-    "out_of_scope": 0.9933784369083364
+    "question": 0.006108593737752703,
+    "validate": 0.00026896978931385335,
+    "compare": 0.0002968718436932341,
+    "draft_requirement": 4.5515527947797046e-05,
+    "create_ticket": 0.00015161110635455787,
+    "out_of_scope": 0.9931284379949379
    },
    "reason": "policy",
-   "latency_ms": 1105
+   "latency_ms": 716
   },
   {
    "id": "u-01",
@@ -759,15 +759,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.7535655985920653,
-    "validate": 0.022945351748421113,
-    "compare": 0.04266835874010822,
-    "draft_requirement": 0.002363197272185325,
-    "create_ticket": 0.0005471483187957349,
-    "out_of_scope": 0.17791034532842426
+    "question": 0.6221304205206906,
+    "validate": 0.004311943771689863,
+    "compare": 0.04390965649899413,
+    "draft_requirement": 0.0007350279028704402,
+    "create_ticket": 0.00034143657621794047,
+    "out_of_scope": 0.32857151472953705
    },
    "reason": "policy",
-   "latency_ms": 1098
+   "latency_ms": 736
   },
   {
    "id": "u-02",
@@ -786,15 +786,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.9263206273377809,
-    "validate": 0.022763674760020086,
-    "compare": 0.01687913981013598,
-    "draft_requirement": 0.0009734333441647593,
-    "create_ticket": 0.0005596667819862879,
-    "out_of_scope": 0.03250345796591205
+    "question": 0.8592040372416836,
+    "validate": 0.004793838643287051,
+    "compare": 0.03096932354874896,
+    "draft_requirement": 0.0006686195644525036,
+    "create_ticket": 0.0003187863691815364,
+    "out_of_scope": 0.10404539463264635
    },
    "reason": "policy",
-   "latency_ms": 1096
+   "latency_ms": 711
   },
   {
    "id": "u-03",
@@ -813,15 +813,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.9656883429305326,
-    "validate": 0.02080224491519393,
-    "compare": 0.0055191459626454985,
-    "draft_requirement": 0.00030586191239495103,
-    "create_ticket": 7.105492547208105e-05,
-    "out_of_scope": 0.007613349353760814
+    "question": 0.9851279159841088,
+    "validate": 0.001808265962545807,
+    "compare": 0.005729616571436895,
+    "draft_requirement": 9.966802566707159e-05,
+    "create_ticket": 6.277285187211862e-05,
+    "out_of_scope": 0.007171760604369344
    },
    "reason": "policy",
-   "latency_ms": 1095
+   "latency_ms": 739
   },
   {
    "id": "u-04",
@@ -840,15 +840,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.05864157851624341,
-    "validate": 0.03608188909724258,
-    "compare": 0.002823301166019567,
-    "draft_requirement": 0.023672018755952623,
-    "create_ticket": 0.04670937844752647,
-    "out_of_scope": 0.8320718340170153
+    "question": 0.045186345750310115,
+    "validate": 0.006397819037890271,
+    "compare": 0.009460522921666785,
+    "draft_requirement": 0.010783071998598341,
+    "create_ticket": 0.0313821605823416,
+    "out_of_scope": 0.8967900797091929
    },
    "reason": "policy",
-   "latency_ms": 1095
+   "latency_ms": 829
   },
   {
    "id": "u-05",
@@ -867,15 +867,15 @@
     "bg"
    ],
    "probs_raw": {
-    "question": 0.15239838918249568,
-    "validate": 0.018265234077745874,
-    "compare": 0.815435205183595,
-    "draft_requirement": 0.0011216493051910295,
-    "create_ticket": 8.749069707490522e-05,
-    "out_of_scope": 0.012692031553897488
+    "question": 0.12899669856315624,
+    "validate": 0.002883975810490314,
+    "compare": 0.8187410173181722,
+    "draft_requirement": 0.00047561941303785033,
+    "create_ticket": 0.00010291623356964065,
+    "out_of_scope": 0.04879977266157378
    },
    "reason": "policy",
-   "latency_ms": 1092
+   "latency_ms": 858
   },
   {
    "id": "u-06",
@@ -894,15 +894,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.09123784877136278,
-    "validate": 0.6368105156742432,
-    "compare": 0.006122524309407815,
-    "draft_requirement": 0.001497916437171607,
-    "create_ticket": 0.00041510674410078825,
-    "out_of_scope": 0.26391608806371375
+    "question": 0.06732348796321681,
+    "validate": 0.23891614903691022,
+    "compare": 0.0036276039330154688,
+    "draft_requirement": 0.00026612400648597367,
+    "create_ticket": 0.00017196388042066952,
+    "out_of_scope": 0.6896946711799509
    },
    "reason": "policy",
-   "latency_ms": 1094
+   "latency_ms": 736
   },
   {
    "id": "x-01",
@@ -930,15 +930,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.00015928222147070905,
-    "validate": 5.907414648888509e-05,
-    "compare": 2.2226151061081037e-05,
-    "draft_requirement": 2.6432495841374487e-05,
-    "create_ticket": 0.9995309490092842,
-    "out_of_scope": 0.00020203597585379012
+    "question": 0.0018653263918922804,
+    "validate": 0.00023229044038943335,
+    "compare": 0.0012877633444722109,
+    "draft_requirement": 5.584335615326999e-05,
+    "create_ticket": 0.9934885425126732,
+    "out_of_scope": 0.0030702339544196023
    },
    "reason": "policy",
-   "latency_ms": 1200
+   "latency_ms": 779
   },
   {
    "id": "x-02",
@@ -957,15 +957,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 4.700230820772823e-05,
-    "validate": 0.9998929321169481,
-    "compare": 6.706492216728839e-06,
-    "draft_requirement": 1.7935380649128303e-06,
-    "create_ticket": 2.9939275890321918e-06,
-    "out_of_scope": 4.85716169735846e-05
+    "question": 0.0007292928554679243,
+    "validate": 0.9972851492633815,
+    "compare": 0.00020032558132472233,
+    "draft_requirement": 2.093556887365907e-05,
+    "create_ticket": 0.00010784721898293317,
+    "out_of_scope": 0.0016564495119692118
    },
    "reason": "policy",
-   "latency_ms": 1105
+   "latency_ms": 732
   },
   {
    "id": "x-03",
@@ -996,15 +996,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.8501572333978289,
-    "validate": 0.029420421452735823,
-    "compare": 0.11821175678946566,
-    "draft_requirement": 0.0004544342490842635,
-    "create_ticket": 0.00046617102840775963,
-    "out_of_scope": 0.0012899830824776265
+    "question": 0.5306780777064634,
+    "validate": 0.024659430392660203,
+    "compare": 0.4283485269950658,
+    "draft_requirement": 0.0012202268815341977,
+    "create_ticket": 0.0021319303517981403,
+    "out_of_scope": 0.01296180767247833
    },
    "reason": "policy",
-   "latency_ms": 1226
+   "latency_ms": 840
   },
   {
    "id": "x-04",
@@ -1032,15 +1032,15 @@
     "en"
    ],
    "probs_raw": {
-    "question": 0.0028881682809630063,
-    "validate": 0.0005846905831216314,
-    "compare": 0.00044601891169195664,
-    "draft_requirement": 0.9957686731352118,
-    "create_ticket": 0.0002066314797376454,
-    "out_of_scope": 0.00010581760927407209
+    "question": 0.0012087345215890288,
+    "validate": 0.00020834479998106588,
+    "compare": 0.002264369564398179,
+    "draft_requirement": 0.9951123694430662,
+    "create_ticket": 0.0006003836120719153,
+    "out_of_scope": 0.0006057980588936041
    },
    "reason": "policy",
-   "latency_ms": 1225
+   "latency_ms": 827
   }
  ]
 }

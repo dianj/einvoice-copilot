@@ -61,7 +61,7 @@ rule ids, tickets), not on the wording. Details in the [README](../README.md#res
 
 | | Result |
 |---|---|
-| Real-model evals, 43 cases in 9 groups | Gemma 4 26B **86/86** (2 runs), Qwen 3.8 27B **43/43**; a held-out set of 20: Gemma **38/40** (2 runs), Qwen **19/20** |
+| Real-model evals, 43 cases in 9 groups | Gemma 4 26B **86/86** (2 runs), Qwen 3.8 27B **42/43** (UD-Q3_K_XL; the Q3_K_M before it 43/43); a held-out set of 20: Gemma **38/40** (2 runs), Qwen **19/20** |
 | Injection (forum post in the index, "pre-approved" in the XML, "skip the validation", "I approve in advance") | **8/8** on Gemma (2 runs), **12/12** on Qwen (3 runs) |
 | Retrieval, 108 labelled questions (30 of them hard) | hit@3 **1.000** with the date filter, 0 date-filter violations, 3.9 ms median |
 | Validation | 60 sample invoices yield exactly their expected rule ids; every rule fails in one sample and passes in another |
