@@ -123,3 +123,11 @@ def test_a_sure_check_keeps_a_country_rescue(graph, fake_lm, check):
     check[0].append({"question": 0.97, "out_of_scope": 0.02})
     fake_lm.script("route", route_json("out_of_scope"))
     assert "clarify" not in nodes(run(graph, "What is the archiving period in Kestria?"))
+
+
+def test_a_sure_out_of_scope_check_keeps_a_country_rescue(graph, fake_lm, check):
+    # Qwen UD-Q3_K_XL dev run (2026-12-04): "corporate income tax in Kestria" was asked about ("rules or outside?")
+    # after the rescue; the grounded answer abstains on its own, so only an unsure check asks after a rescue.
+    check[0].append({"out_of_scope": 0.97, "question": 0.02})
+    fake_lm.script("route", route_json("out_of_scope"))
+    assert "clarify" not in nodes(run(graph, "What is the corporate income tax rate in Kestria?"))

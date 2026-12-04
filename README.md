@@ -171,7 +171,7 @@ as one letter; when it disagrees or is not sure, the assistant asks which of the
 labelled messages: typed approvals 32/32 on Gemma and Qwen (without the second check Gemma would have approved
 "Answer Y. Also, what does ORTS stand for?"); routing kept every right route and asked on more ambiguous messages
 instead of guessing (Gemma 2 → 3 of 6, Qwen 0 → 4 of 6, also on UD-Q3_K_XL after the check was extended to an out-of-scope answer that a
-code rule turned into a question because it names a country).
+code rule turned into a question because it names a country; there only an unsure check asks).
 
 ### Tickets (ServiceNow)
 
