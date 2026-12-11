@@ -20,8 +20,8 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-01: 581 tests, 99 % coverage, ruff clean; real-model evals
-> Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
+> **Status:** complete portfolio demo, verified 2026-12-11: 593 tests, 99 % coverage, ruff clean; real-model evals
+> (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
 ![Flow of one turn: route by the model, corrected by code rules and a calibrated route check; question, validation, comparison or requirement draft; a ticket only after a person approves](einvoice-copilot_diagram.svg)
@@ -467,7 +467,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 581 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 593 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do

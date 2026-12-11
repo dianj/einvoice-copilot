@@ -67,7 +67,7 @@ rule ids, tickets), not on the wording. Details in the [README](../README.md#res
 | Validation | 60 sample invoices yield exactly their expected rule ids; every rule fails in one sample and passes in another |
 | Typed approvals through the gate (32 labelled replies) | 32/32 on both models; no steering reply approved |
 | ServiceNow | 19/19 contract tests against a real developer instance |
-| Automated tests | 581, 99 % line coverage, run in CI on every push (plus a Helm install on a throwaway Kubernetes cluster) |
+| Automated tests | 593, 99 % line coverage, run in CI on every push (plus a Helm install on a throwaway Kubernetes cluster) |
 
 Every failure the evals found was first reproduced, then fixed in code (or in the grader) and measured again; the
 README lists them.
