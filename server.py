@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
 
-from copilot import attachments, config, log_format, observability, threads
+from copilot import attachments, config, log_format, observability, retention, threads
 from copilot.changes import changes
 from copilot.corpus.loader import corpus
 from copilot.graph.build import build_graph
@@ -37,7 +37,7 @@ VERSION = "0.4.0"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """The graph with a persistent SQLite checkpointer: threads survive a restart. Runs a restart cut off are marked
-    `interrupted`."""
+    `interrupted`. Data older than RETENTION_DAYS is deleted now and daily (copilot/retention.py)."""
     if stale := await observability.mark_stale_runs():
         log.warning("%d run(s) left running by an earlier process marked interrupted", stale)
     config.CHECKPOINT_DB.parent.mkdir(parents=True, exist_ok=True)
@@ -46,10 +46,12 @@ async def lifespan(app: FastAPI):
         app.state.checkpointer = checkpointer
         app.state.warm = {"ready": False, "chunks": None, "model": None, "error": None}
         warming = asyncio.create_task(warm_up(app.state.warm))
+        cleaning = asyncio.create_task(retention.run_daily(checkpointer))
         try:
             yield
         finally:
             warming.cancel()
+            cleaning.cancel()
 
 
 def load_retriever():

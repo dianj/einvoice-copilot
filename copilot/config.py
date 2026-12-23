@@ -38,6 +38,9 @@ APP_DB = Path(os.environ.get("APP_DB", BASE_DIR / "data" / "app.sqlite"))
 CHECKPOINT_DB = Path(os.environ.get("CHECKPOINT_DB", BASE_DIR / "data" / "checkpoints.sqlite"))  # LangGraph threads
 ATTACHMENTS_DIR = Path(os.environ.get("ATTACHMENTS_DIR", BASE_DIR / "data" / "attachments"))
 HISTORY_TURNS = int(os.environ.get("HISTORY_TURNS", "6"))  # earlier messages the router sees
+# Attachments, conversations, runs and cached answers older than this are deleted at start-up and daily
+# (copilot/retention.py). 0 = keep everything.
+RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "30"))
 
 # --- Tickets: approved requirement drafts become ServiceNow records ---
 SN_BACKEND = os.environ.get("SN_BACKEND", "fake")            # fake (SQLite in APP_DB) | rest (ServiceNow Table API)

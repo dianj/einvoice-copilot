@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-11: 593 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-23: 599 tests, 99 % coverage, ruff clean; real-model evals
 > (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -273,6 +273,12 @@ check on `route`; a typed approval is a short run of its own, `approval_gate`), 
 probability, action and time, and `/api/metrics` counts their actions. API: `/api/runs/{id}`,
 `/api/runs/{id}/trace`, `/api/metrics`.
 
+**Retention.** Invoices and the conversations about them hold personal data, so nothing is kept longer than
+`RETENTION_DAYS` (default 30; `0` keeps everything): at start-up and then daily the app deletes uploaded invoices,
+conversations whose last activity is older (with all their checkpoints), runs with their spans, and cached answers
+([copilot/retention.py](copilot/retention.py)). The metrics then cover the kept period. Tickets are not deleted: an
+approved requirement is the team's record in the ticket system.
+
 ## Results
 
 `evals/run_evals.py` runs **43 cases in 9 groups** through the real HTTP API with a fresh database, index (including
@@ -443,7 +449,8 @@ would.
   chart runs one replica for that reason).
 - **Demo access control:** a browser cookie binds threads to whoever created them; there are no user accounts or
   roles. `/api/metrics`, `/api/runs/{id}` and `/api/tickets` are open on the local machine.
-- **No retention:** attachments, checkpoints and runs are kept until deleted by hand.
+- **Retention by age only:** data older than `RETENTION_DAYS` is deleted; there is no deletion on request for one
+  person or invoice, and tickets are kept.
 
 ## What production would need
 
@@ -451,8 +458,8 @@ would.
   roles, and an approver who is not the person who drafted the requirement (four eyes).
 - **Shared state:** a Postgres checkpointer and run store, the per-thread lock in the database or Redis, more than one
   worker.
-- **Retention and privacy:** invoices hold personal data, so a retention period for attachments, threads and runs, and
-  deletion on request.
+- **Retention and privacy:** deletion on request (one person's data across invoices, threads and runs), a retention
+  period agreed with the data protection officer, and the same rules in the ticket system.
 - **Operations:** structured logs with run and thread ids, OpenTelemetry traces, alerts on failed runs and on the
   ticket system; secrets from a vault, not `.env`.
 - **The model behind a gateway:** a hosted model only through the organisation's approved gateway, with the same
@@ -467,7 +474,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 593 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 599 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do
