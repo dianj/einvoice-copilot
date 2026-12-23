@@ -4,8 +4,12 @@ validation and samples.
 Run with: uvicorn server:app
 """
 import asyncio
+import base64
+import functools
+import hashlib
 import json
 import logging
+import re
 import time
 from contextlib import asynccontextmanager
 from datetime import date
@@ -399,6 +403,26 @@ async def get_sample(name: str):
     return Response((config.SAMPLES_DIR / f"{name}.xml").read_bytes(), media_type="application/xml")
 
 
+def _csp_hash(block: str) -> str:
+    """The CSP source for an inline block, hashed as the browser does: after the HTML parser turned CRLF into LF."""
+    digest = hashlib.sha256(block.replace("\r\n", "\n").encode("utf-8")).digest()
+    return "'sha256-" + base64.b64encode(digest).decode() + "'"
+
+
+@functools.lru_cache(maxsize=4)
+def page_headers(mtime_ns: int) -> dict[str, str]:
+    """Security headers for the page (review T17.B6), defence in depth behind the textContent-only rendering: only the
+    page's own inline script and style run (by hash, no 'unsafe-inline'), requests go to this server only, no
+    plugins, no framing, no form posts elsewhere. Recomputed when index.html changes."""
+    html = (config.BASE_DIR / "index.html").read_bytes().decode("utf-8")
+    scripts = " ".join(_csp_hash(b) for b in re.findall(r"<script>(.*?)</script>", html, re.S))
+    styles = " ".join(_csp_hash(b) for b in re.findall(r"<style>(.*?)</style>", html, re.S))
+    policy = (f"default-src 'none'; script-src {scripts}; style-src {styles}; connect-src 'self'; img-src 'self'; "
+              "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'")
+    return {"Content-Security-Policy": policy, "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
+
+
 @app.get("/", include_in_schema=False)
 async def index():
-    return FileResponse(config.BASE_DIR / "index.html")
+    path = config.BASE_DIR / "index.html"
+    return FileResponse(path, headers=page_headers(path.stat().st_mtime_ns))

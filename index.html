@@ -21,6 +21,7 @@
     .app { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; min-height: calc(100vh - 66px); }
     aside { padding: 20px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
     aside h2, main h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+    h2.flush { margin: 0; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
     select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font: inherit; }
     .params { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -201,7 +202,7 @@
 
 <div class="single view" id="view-tickets" hidden>
     <div class="row compare-form">
-        <h2 style="margin:0">Tickets from approved drafts</h2>
+        <h2 class="flush">Tickets from approved drafts</h2>
         <button class="secondary" id="tickets-refresh" type="button">Refresh</button>
         <span class="sub" id="tickets-backend"></span>
     </div>
@@ -213,7 +214,7 @@
 
 <div class="single view" id="view-metrics" hidden>
     <div class="row compare-form">
-        <h2 style="margin:0">Runs of this app</h2>
+        <h2 class="flush">Runs of this app</h2>
         <button class="secondary" id="metrics-refresh" type="button">Refresh</button>
         <span class="sub">Every request is a run; every graph node a span with its time, tokens and documents.</span>
     </div>

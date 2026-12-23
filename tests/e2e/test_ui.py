@@ -6,6 +6,15 @@ from playwright.sync_api import expect
 pytestmark = pytest.mark.e2e
 
 
+@pytest.fixture(autouse=True)
+def no_csp_violations(page):
+    """Every browser test also checks that the page's Content-Security-Policy (T17.B6) blocked nothing it needs."""
+    violations: list[str] = []
+    page.on("console", lambda msg: violations.append(msg.text) if "Content Security Policy" in msg.text else None)
+    yield
+    assert not violations, violations
+
+
 def test_validate_the_demo_sample(page, app_url):
     page.goto(f"{app_url}/#validate")
     page.select_option("#sample", "ks-demo-old-rate-no-ksk-total")
@@ -235,8 +244,11 @@ def test_changes_tab_lists_cited_changes_and_drafts_a_requirement(page, app_url,
 
 
 @pytest.mark.parametrize("view", ["assistant", "validate", "compare", "changes", "tickets", "metrics"])
-def test_no_axe_violations(page, app_url, view):
-    """WCAG 2.1 A/AA on every tab (axe-core, vendored)."""
+def test_no_axe_violations(browser, app_url, view):
+    """WCAG 2.1 A/AA on every tab (axe-core, vendored). axe is injected as an inline script, which the page's CSP
+    blocks by design, so this context bypasses the CSP; every other browser test runs with it."""
+    context = browser.new_context(bypass_csp=True)
+    page = context.new_page()
     page.goto(f"{app_url}/#{view}")
     expect(page.locator(f"#view-{view}")).to_be_visible()
     if view == "changes":
@@ -244,3 +256,4 @@ def test_no_axe_violations(page, app_url, view):
         page.click("#changes-show")
         expect(page.locator("ol.changes li").first).to_be_visible()
     assert_no_axe_violations(page)
+    context.close()

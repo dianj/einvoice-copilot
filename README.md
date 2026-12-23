@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-23: 599 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-23: 602 tests, 99 % coverage, ruff clean; real-model evals
 > (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -134,7 +134,10 @@ table, then the answer); the browser reads them with `fetch` because the request
 LangGraph's SQLite checkpointer, so a conversation survives a restart; a second message on a busy thread gets 409.
 Thread ids are made by the server and bound to the browser that created them (an httpOnly cookie): another browser,
 or a guessed id, gets 404 on reading the thread, writing to it and answering its approval card. Text from the user, an
-invoice or a passage cannot close or open a prompt block (`<<` and `>>` inside it are neutralised). Prompts live in
+invoice or a passage cannot close or open a prompt block (`<<` and `>>` inside it are neutralised). The page is
+rendered with `textContent` only and served with a Content-Security-Policy that runs only its own inline script and
+style (by SHA-256 hash, no `'unsafe-inline'`), sends requests only to this server and cannot be framed; every
+browser test fails on a CSP violation. Prompts live in
 one versioned module ([copilot/graph/prompts.py](copilot/graph/prompts.py)).
 
 **Answer cache.** The model's output for a grounded answer and for each compare column is cached
@@ -474,7 +477,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 599 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 602 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do
