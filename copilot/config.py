@@ -64,6 +64,9 @@ CORPUS_INCLUDE_TEST = os.environ.get("CORPUS_INCLUDE_TEST", "0") == "1"
 
 # --- Validation ---
 MAX_UPLOAD_KB = int(os.environ.get("MAX_UPLOAD_KB", "512"))
+# Batch validation (copilot/batch.py): invoices per batch (zip entries count) and the size of one request.
+MAX_BATCH_FILES = int(os.environ.get("MAX_BATCH_FILES", "200"))
+MAX_BATCH_MB = float(os.environ.get("MAX_BATCH_MB", "20"))
 
 # "Today" for questions without a date. Empty = the real date.
 FROZEN_TODAY = os.environ.get("FROZEN_TODAY", "")

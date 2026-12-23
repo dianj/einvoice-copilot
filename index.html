@@ -27,6 +27,20 @@
     .params { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     #drop { border: 1px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; }
     #drop.over { border-color: var(--accent); color: var(--text); }
+    #batch-drop { border: 1px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+    #batch-drop.over { border-color: var(--accent); color: var(--text); }
+    .mode { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; }
+    .mode legend { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 0; margin-bottom: 8px; }
+    .mode label { flex-direction: row; align-items: center; gap: 6px; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+    .mode label:has(input:checked) { border-color: var(--accent); background: var(--panel-2); }
+    .batch-actions { display: flex; gap: 8px; margin-left: auto; }
+    .rule-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .batch-result { display: flex; flex-direction: column; gap: 16px; }
+    .batch-result p.empty { margin: 0; font-size: 13px; }
+    .back { align-self: flex-start; }
+    #batch-chosen { font-size: 13px; margin: 0 0 8px; }
+    #batch-table tr.pick { cursor: pointer; }
+    #batch-table tr.pick:hover td, #batch-table tr.pick:focus td { background: var(--panel-2); }
     #source { font-size: 12px; color: var(--muted); min-height: 1em; overflow-wrap: anywhere; }
     .primary { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
     .primary:disabled { opacity: .5; cursor: not-allowed; }
@@ -224,15 +238,27 @@
 
 <div class="app view" id="view-validate" hidden>
     <aside>
-        <div>
+        <fieldset class="mode" id="validate-mode">
+            <legend>Validate</legend>
+            <label><input type="radio" name="validate-mode" value="one" checked> One invoice</label>
+            <label><input type="radio" name="validate-mode" value="batch"> Batch</label>
+        </fieldset>
+        <div class="one-only">
             <h2>Invoice</h2>
             <label>Sample invoice
                 <select id="sample"><option value="">Choose a sample…</option></select>
             </label>
         </div>
-        <div id="drop" tabindex="0">…or drop a UBL XML file here (or click to choose one)</div>
+        <div class="one-only" id="drop" tabindex="0">…or drop a UBL XML file here (or click to choose one)</div>
         <input id="file" type="file" accept=".xml,application/xml,text/xml" hidden>
-        <div id="source"></div>
+        <div class="one-only" id="source"></div>
+        <div class="batch-only" hidden>
+            <h2>Invoices</h2>
+            <div id="batch-drop" tabindex="0">Drop UBL XML files or a .zip of them here (or click to choose)</div>
+            <input id="batch-files" type="file" accept=".xml,.zip,application/xml,text/xml,application/zip" multiple hidden>
+            <p class="empty" id="batch-chosen">Up to 200 invoices; the parameters below apply to all of them.</p>
+            <button class="secondary" id="batch-samples" type="button">Try all samples</button>
+        </div>
         <div>
             <h2>Parameters</h2>
             <div class="params">
@@ -250,7 +276,8 @@
                 </label>
             </div>
         </div>
-        <button class="primary" id="validate" type="button" disabled>Validate</button>
+        <button class="primary one-only" id="validate" type="button" disabled>Validate</button>
+        <button class="primary batch-only" id="validate-batch" type="button" disabled hidden>Validate all</button>
     </aside>
     <main id="result">
         <p class="empty">Pick a sample or drop an invoice, then press Validate. Every finding comes from a rule in
@@ -291,6 +318,7 @@ async function loadSamples() {
         group.append(el("option", { value: sample.name }, sample.name));
     }
     $("sample").append(groups.valid, groups.errors);
+    $("batch-samples").textContent = `Try all ${data.samples.length} samples`;
     for (const sample of data.samples) $("chat-sample").append(el("option", { value: sample.name }, sample.name));
 }
 
@@ -340,7 +368,8 @@ $("validate").addEventListener("click", async () => {
     }
 });
 
-function renderReport(report) {
+// `options.source`: the invoice text to show (none for a batch file); `options.expectedIds`: rule ids a sample expects.
+function renderReport(report, { source = xml, expectedIds = expected, before = [] } = {}) {
     const errors = report.findings.filter((f) => f.severity === "error").length;
     const warnings = report.findings.length - errors;
     const summary = el("div", { class: "summary" },
@@ -351,13 +380,13 @@ function renderReport(report) {
         el("span", { class: "badge" }, `${report.country ?? "country ?"} · ${report.transaction_type ?? "?"} · ${report.stage}`),
         el("span", { class: "badge" }, `rules of ${report.rule_date ?? "–"}: ${report.rules_checked.length} checked`),
         el("span", { class: "badge mono" }, report.rule_set_version));
-    if (expected) {
+    if (expectedIds) {
         const got = report.findings.map((f) => f.rule_id).sort();
-        const match = JSON.stringify(got) === JSON.stringify(expected);
+        const match = JSON.stringify(got) === JSON.stringify([...expectedIds].sort());
         summary.append(el("span", { class: `badge ${match ? "match" : "error"}`, id: "expected" },
-            `${match ? "matches" : "differs from"} the expected: ${expected.join(", ") || "no findings"}`));
+            `${match ? "matches" : "differs from"} the expected: ${expectedIds.join(", ") || "no findings"}`));
     }
-    const parts = [summary];
+    const parts = [...before, summary];
     if (report.notes.length) parts.push(el("ul", { class: "notes" }, ...report.notes.map((n) => el("li", {}, n))));
 
     if (report.findings.length) {
@@ -376,8 +405,166 @@ function renderReport(report) {
     }
     parts.push(el("details", {}, el("summary", {}, `Rules checked (${report.rules_checked.length})`),
         el("p", { class: "mono" }, report.rules_checked.join(" ") || "none")));
-    parts.push(el("details", {}, el("summary", {}, "Invoice XML"), el("pre", { id: "xml" }, xml)));
+    if (source) parts.push(el("details", {}, el("summary", {}, "Invoice XML"), el("pre", { id: "xml" }, source)));
     $("result").replaceChildren(...parts);
+}
+
+// --- batch validation (one request for many invoices; the same rule engine) -------------------------------------
+let batchFiles = [];         // [{name, data (base64)}] chosen for the next "Validate all"
+let batchBody = null;        // the body of the last batch request (the CSV export sends it again with format=csv)
+let batchReport = null;      // its answer
+
+let oneInvoiceResult = [];  // what the result area showed in "One invoice" mode, put back when switching back
+function setMode(mode) {
+    for (const node of document.querySelectorAll(".one-only")) node.hidden = mode !== "one";
+    for (const node of document.querySelectorAll(".batch-only")) node.hidden = mode !== "batch";
+    if (mode === "batch") {
+        oneInvoiceResult = [...$("result").childNodes];
+        $("result").replaceChildren(batchReport ? renderBatchNodes() : el("p", { class: "empty" },
+            "Choose UBL XML files or a .zip, or try all samples. Each invoice is checked by the same rules as one "
+            + "invoice; the result lists every file and counts the findings per rule, ready to export."));
+    } else {
+        $("result").replaceChildren(...oneInvoiceResult);
+    }
+}
+for (const radio of document.querySelectorAll("input[name=validate-mode]")) {
+    radio.addEventListener("change", () => setMode(radio.value));
+}
+
+function fileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+async function chooseBatchFiles(fileList) {
+    const files = [...fileList];
+    if (!files.length) return;
+    batchFiles = await Promise.all(files.map(async (f) => ({ name: f.name, data: await fileAsBase64(f) })));
+    const kb = Math.ceil(files.reduce((sum, f) => sum + f.size, 0) / 1024);
+    $("batch-chosen").textContent = `${files.length} file${files.length === 1 ? "" : "s"} chosen (${kb} KB)`;
+    $("validate-batch").disabled = false;
+}
+$("batch-drop").addEventListener("click", () => $("batch-files").click());
+$("batch-drop").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") $("batch-files").click(); });
+$("batch-files").addEventListener("change", (e) => chooseBatchFiles(e.target.files));
+$("batch-drop").addEventListener("dragover", (e) => { e.preventDefault(); $("batch-drop").classList.add("over"); });
+$("batch-drop").addEventListener("dragleave", () => $("batch-drop").classList.remove("over"));
+$("batch-drop").addEventListener("drop", (e) => {
+    e.preventDefault();
+    $("batch-drop").classList.remove("over");
+    chooseBatchFiles(e.dataTransfer.files);
+});
+
+function batchQuery(format) {
+    const query = new URLSearchParams();
+    for (const name of PARAMS) if ($(name).value) query.set(name, $(name).value);
+    if (format) query.set("format", format);
+    return query;
+}
+async function runBatch(body) {
+    const buttons = [$("validate-batch"), $("batch-samples")];
+    for (const b of buttons) b.disabled = true;
+    $("result").replaceChildren(el("p", { class: "empty" }, "Validating…"));
+    try {
+        const response = await fetch(`/api/validate/batch?${batchQuery()}`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail ?? response.statusText);
+        batchBody = body;
+        batchReport = data;
+        $("result").replaceChildren(renderBatchNodes());
+    } catch (error) {
+        $("result").replaceChildren(el("div", { class: "error-box" }, `Batch validation failed: ${error.message}`));
+    } finally {
+        $("batch-samples").disabled = false;
+        $("validate-batch").disabled = !batchFiles.length;
+    }
+}
+$("validate-batch").addEventListener("click", () => runBatch({ files: batchFiles }));
+$("batch-samples").addEventListener("click", () => runBatch({ samples: true }));
+
+function download(name, blob) {
+    const link = el("a", { href: URL.createObjectURL(blob), download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+async function exportCsv() {
+    const response = await fetch(`/api/validate/batch?${batchQuery("csv")}`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(batchBody),
+    });
+    if (response.ok) download("validation.csv", await response.blob());
+}
+function exportJson() {
+    download("validation.json", new Blob([JSON.stringify(batchReport, null, 2)], { type: "application/json" }));
+}
+
+function verdictOf(file) {
+    if (file.valid === null) return file.error ?? "Skipped";
+    if (!file.readable) return "Not a readable invoice";
+    return file.valid ? "Valid" : "Not valid";
+}
+function renderBatchNodes() {
+    const s = batchReport.summary;
+    const summary = el("div", { class: "summary", id: "batch-summary" },
+        el("span", { class: "badge" }, `${s.files} files`),
+        el("span", { class: "badge match" }, `${s.valid} valid`),
+        el("span", { class: "badge error" }, `${s.not_valid} not valid`),
+        el("span", { class: "badge" }, `${s.unreadable} unreadable`),
+        el("span", { class: "badge" }, `${s.skipped} skipped`),
+        el("span", { class: "badge mono" }, batchReport.rule_set_version));
+    if (s.matches_expected !== null) {
+        const all = s.matches_expected === s.files;
+        summary.append(el("span", { class: `badge ${all ? "match" : "error"}` },
+            `matches the expected: ${s.matches_expected} of ${s.files}`));
+    }
+    const csv = el("button", { class: "secondary", id: "batch-csv", type: "button" }, "Export CSV");
+    const json = el("button", { class: "secondary", id: "batch-json", type: "button" }, "Export JSON");
+    csv.addEventListener("click", exportCsv);
+    json.addEventListener("click", exportJson);
+    summary.append(el("span", { class: "batch-actions" }, csv, json));
+
+    // Most frequent first: what to fix across the whole batch.
+    const ruleCounts = Object.entries(s.rules).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const rules = el("section", {}, el("h2", {}, "Findings per rule (number of files)"), ruleCounts.length
+        ? el("div", { class: "rule-counts", id: "batch-rules" },
+            ...ruleCounts.map(([id, n]) => el("span", { class: "badge mono" }, `${id} · ${n}`)))
+        : el("p", { class: "empty", id: "batch-rules" }, "No findings in any file."));
+
+    const withExpected = s.matches_expected !== null;
+    const heads = ["File", "Country", "Verdict", "Findings", ...(withExpected ? ["Expected"] : [])];
+    const fileRows = batchReport.files.map((file, index) => {
+        const cells = [el("td", { class: "mono" }, file.name), el("td", {}, file.report?.country ?? "–"),
+            el("td", {}, verdictOf(file)), el("td", { class: "mono" }, file.rule_ids.join(", ") || "–")];
+        if (withExpected) cells.push(el("td", {}, file.matches_expected ? "matches" : "differs"));
+        if (!file.report) return el("tr", {}, ...cells);
+        const row = el("tr", { class: "pick", tabindex: "0", "aria-label": `Open the report of ${file.name}` }, ...cells);
+        row.addEventListener("click", () => showBatchFile(index));
+        row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showBatchFile(index); } });
+        return row;
+    });
+    const files = el("section", {}, el("h2", {}, "Files (click one for its report)"),
+        el("table", { id: "batch-table" }, el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", {}, h)))),
+            el("tbody", {}, ...fileRows)));
+    const wrapper = el("div", { class: "batch-result" }, summary);
+    if (withExpected) {
+        wrapper.append(el("p", { class: "empty" }, "Each sample was checked with its own parameters (from its "
+            + ".expected.json), not the ones on the left, and compared with the findings it expects."));
+    }
+    wrapper.append(rules, files);
+    return wrapper;
+}
+function showBatchFile(index) {
+    const file = batchReport.files[index];
+    const back = el("button", { class: "secondary back", id: "batch-back", type: "button" }, "← Back to the batch");
+    back.addEventListener("click", () => $("result").replaceChildren(renderBatchNodes()));
+    renderReport(file.report, { source: null, expectedIds: file.expected, before: [back, el("h2", {}, file.name)] });
+    back.focus();
 }
 
 // --- tabs ------------------------------------------------------------------------------------------------------

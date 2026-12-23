@@ -280,14 +280,66 @@ def test_changes_tab_lists_cited_changes_and_drafts_a_requirement(page, app_url,
         "Draft a requirement for this change in Kestria: From 1 March 2026")
 
 
-@pytest.mark.parametrize("view", ["assistant", "validate", "compare", "changes", "tickets", "metrics"])
+def test_batch_validation_of_all_samples(page, app_url):
+    """T17.F5: the Batch mode validates every sample with its own parameters; a row opens the file's full report and
+    Back returns to the batch."""
+    page.goto(f"{app_url}/#validate")
+    page.get_by_label("Batch").check()
+    expect(page.locator("#sample")).to_be_hidden()
+    expect(page.locator("#validate-batch")).to_be_disabled()
+    page.click("#batch-samples")
+    summary = page.locator("#batch-summary")
+    expect(summary).to_contain_text("60 files")
+    expect(summary).to_contain_text("matches the expected: 60 of 60")
+    expect(page.locator("#batch-rules")).to_contain_text("KS-04")
+    page.locator("#batch-table tr", has_text="ks-demo-old-rate-no-ksk-total.xml").click()
+    expect(page.locator("#verdict")).to_have_text("Not valid")
+    expect(page.locator("#expected")).to_contain_text("matches the expected: KS-04, KS-05")
+    page.click("#batch-back")
+    expect(page.locator("#batch-summary")).to_contain_text("60 files")
+    page.get_by_label("One invoice").check()
+    expect(page.locator("#sample")).to_be_visible()
+
+
+def test_batch_validation_of_uploaded_files_and_the_exports(page, app_url):
+    from copilot import config
+    files = [{"name": n, "mimeType": "application/xml", "buffer": (config.SAMPLES_DIR / n).read_bytes()}
+             for n in ("ks-b2b-valid.xml", "ks-demo-old-rate-no-ksk-total.xml")]
+    files.append({"name": "notes.txt", "mimeType": "text/plain", "buffer": b"hello"})
+    page.goto(f"{app_url}/#validate")
+    page.get_by_label("Batch").check()
+    page.set_input_files("#batch-files", files=files)
+    expect(page.locator("#batch-chosen")).to_contain_text("3 files chosen")
+    page.click("#validate-batch")
+    summary = page.locator("#batch-summary")
+    expect(summary).to_contain_text("3 files")
+    expect(summary).to_contain_text("1 valid")
+    expect(summary).to_contain_text("1 not valid")
+    expect(summary).to_contain_text("1 skipped")
+    expect(page.locator("#batch-table")).to_contain_text("Not an XML file or a .zip")
+    with page.expect_download() as csv_download:
+        page.click("#batch-csv")
+    assert csv_download.value.suggested_filename == "validation.csv"
+    text = open(csv_download.value.path(), encoding="utf-8").read()
+    assert text.startswith("file,verdict") and "KS-04" in text
+    with page.expect_download() as json_download:
+        page.click("#batch-json")
+    assert json_download.value.suggested_filename == "validation.json"
+
+
+@pytest.mark.parametrize("view", ["assistant", "validate", "batch", "compare", "changes", "tickets", "metrics"])
 def test_no_axe_violations(browser, app_url, view):
     """WCAG 2.1 A/AA on every tab (axe-core, vendored). axe is injected as an inline script, which the page's CSP
     blocks by design, so this context bypasses the CSP; every other browser test runs with it."""
     context = browser.new_context(bypass_csp=True)
     page = context.new_page()
-    page.goto(f"{app_url}/#{view}")
-    expect(page.locator(f"#view-{view}")).to_be_visible()
+    page.goto(f"{app_url}/#{'validate' if view == 'batch' else view}")
+    if view == "batch":                       # the Batch mode of Validate, with the result of all samples
+        page.get_by_label("Batch").check()
+        page.click("#batch-samples")
+        expect(page.locator("#batch-summary")).to_contain_text("files")
+    else:
+        expect(page.locator(f"#view-{view}")).to_be_visible()
     if view == "changes":
         expect(page.locator("#changes-from")).to_have_value("2026-01-01")
         page.click("#changes-show")

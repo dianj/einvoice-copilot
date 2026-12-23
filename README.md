@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-23: 614 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-23: 629 tests, 99 % coverage, ruff clean; real-model evals
 > (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -75,6 +75,14 @@ each break exactly one thing (or a listed set), with `*.expected.json` holding t
 They sit on the interesting dates: 28 February vs 1 March 2026 in Kestria, a supply before the change invoiced after
 it, the Valdorian transition period. Tests check that every sample yields **exactly** its expected findings, that every
 rule both fails in one sample and passes in another, and that the committed files match a fresh run.
+
+**Batch.** `POST /api/validate/batch` (or **Batch** in the Validate tab) checks many invoices at once with the same
+engine: XML files and `.zip` archives of them (up to `MAX_BATCH_FILES`, 200; each invoice up to `MAX_UPLOAD_KB`,
+also inside a zip, counted on the bytes actually read; nothing is written to disk). The answer lists every file
+(valid, not valid, not a readable invoice, skipped) and counts the files per rule, so the most frequent finding is
+the first thing to fix; a row opens that file's full report. `format=csv` gives one row per finding for a
+spreadsheet (cells that start like a formula are escaped), and the tab also exports the JSON. **Try all samples**
+runs the 60 samples, each with its own parameters: 60 of 60 match their expected findings.
 
 ## The assistant (LangGraph)
 
@@ -480,7 +488,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 614 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 629 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do

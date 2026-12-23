@@ -22,7 +22,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
 
-from copilot import attachments, config, log_format, observability, retention, threads
+from copilot import attachments, batch, config, log_format, observability, retention, threads
+from copilot.batch import BatchReport
 from copilot.changes import changes
 from copilot.corpus.loader import corpus
 from copilot.graph.build import build_graph
@@ -172,10 +173,15 @@ async def list_rules(country: Literal["VD", "KS", "OL"] | None = None,
 
 
 async def read_invoice_body(request: Request) -> bytes:
-    """The request body, up to MAX_UPLOAD_KB. A larger declared Content-Length is refused before anything is read;
+    """The request body, up to MAX_UPLOAD_KB."""
+    return await read_body(request, config.MAX_UPLOAD_KB * 1024,
+                           f"The invoice is larger than {config.MAX_UPLOAD_KB} KB.")
+
+
+async def read_body(request: Request, limit: int, message: str) -> bytes:
+    """The request body, up to `limit` bytes. A larger declared Content-Length is refused before anything is read;
     a body without one (chunked) is read in pieces and refused one piece past the limit, never read to the end."""
-    limit = config.MAX_UPLOAD_KB * 1024
-    too_large = HTTPException(413, f"The invoice is larger than {config.MAX_UPLOAD_KB} KB.")
+    too_large = HTTPException(413, message)
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
         raise too_large
@@ -196,6 +202,40 @@ async def validate_invoice(request: Request, country: Country | None = None,
     data = await read_invoice_body(request)
     return validate(data, country=country, transaction_type=transaction_type, stage=stage,
                     taxpayer_size=taxpayer_size)
+
+
+@app.post("/api/validate/batch", response_model=BatchReport)
+async def validate_many(request: Request, country: Country | None = None,
+                        transaction_type: TransactionType | None = None, stage: Stage = "pre_clearance",
+                        taxpayer_size: TaxpayerSize = "unknown", format: Literal["json", "csv"] = "json"):
+    """Validate many invoices at once (no LLM): JSON `{"files": [{"name", "data": base64}]}`, where a `.zip` counts as
+    its `.xml` entries, or `{"samples": true}` for every bundled sample with its own parameters and expected result.
+    The same parameters apply to every uploaded file. `format=csv` answers one CSV row per finding."""
+    body = await read_body(request, int(config.MAX_BATCH_MB * 1024 * 1024),
+                           f"The batch is larger than {config.MAX_BATCH_MB:g} MB.")
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        raise HTTPException(422, "The body must be JSON: {\"files\": [{\"name\": ..., \"data\": base64}]}.") from None
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "The body must be a JSON object.")
+    if payload.get("samples") is True:
+        report = await asyncio.to_thread(batch.validate_samples)
+    else:
+        files = payload.get("files")
+        if not isinstance(files, list) or not files or not all(isinstance(f, dict) for f in files):
+            raise HTTPException(422, "Send at least one file: {\"files\": [{\"name\": ..., \"data\": base64}]}.")
+        try:
+            entries = batch.expand(files)
+        except batch.BatchError as exc:
+            raise HTTPException(422, str(exc)) from None
+        params = {"country": country, "transaction_type": transaction_type, "stage": stage,
+                  "taxpayer_size": taxpayer_size}
+        report = await asyncio.to_thread(batch.validate_batch, entries, params)
+    if format == "csv":
+        return Response(batch.to_csv(report), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="validation.csv"'})
+    return report
 
 
 # --- the assistant -------------------------------------------------------------------------------------------
