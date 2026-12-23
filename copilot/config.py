@@ -41,6 +41,9 @@ HISTORY_TURNS = int(os.environ.get("HISTORY_TURNS", "6"))  # earlier messages th
 # Attachments, conversations, runs and cached answers older than this are deleted at start-up and daily
 # (copilot/retention.py). 0 = keep everything.
 RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "30"))
+# Team access key (review T17.B2). Empty (the local demo) = open. Set: /api/metrics and /api/tickets need the
+# X-API-Key header, and a run is shown only to the browser whose conversation it is or to a caller with the key.
+API_KEY = os.environ.get("API_KEY", "")
 
 # --- Tickets: approved requirement drafts become ServiceNow records ---
 SN_BACKEND = os.environ.get("SN_BACKEND", "fake")            # fake (SQLite in APP_DB) | rest (ServiceNow Table API)

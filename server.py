@@ -7,6 +7,7 @@ import asyncio
 import base64
 import functools
 import hashlib
+import hmac
 import json
 import logging
 import re
@@ -16,7 +17,7 @@ from datetime import date
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
@@ -340,30 +341,45 @@ async def get_thread(thread_id: str, request: Request):
 
 # --- observability ----------------------------------------------------------------------------------------------
 
+def has_team_key(request: Request) -> bool:
+    """True when no API_KEY is set (the local demo) or the request carries it in X-API-Key."""
+    if not config.API_KEY:
+        return True
+    return hmac.compare_digest(request.headers.get("x-api-key", "").encode(), config.API_KEY.encode())
+
+
+async def require_team_key(request: Request):
+    """Team views (metrics, tickets) with API_KEY set: 401 without the key, so the page can ask for it."""
+    if not has_team_key(request):
+        raise HTTPException(401, "This view needs the team's access key.")
+
+
 @app.get("/api/runs/{run_id}")
-async def get_run(run_id: str = Path(pattern=r"^[0-9a-f]{32}$")):
-    """A stored run: status, intent, timing, the final result and its spans."""
+async def get_run(request: Request, run_id: str = Path(pattern=r"^[0-9a-f]{32}$")):
+    """A stored run: status, intent, timing, the final result and its spans. With API_KEY set: only for the browser
+    whose conversation it is, or with the key (else 404, as for a thread)."""
     run = await observability.get_run(run_id)
-    if run is None:
+    if run is None or not (has_team_key(request)
+                           or await threads.owned(run["thread_id"], request.cookies.get(threads.COOKIE))):
         raise HTTPException(404, f"Unknown run '{run_id}'.")
     return run
 
 
 @app.get("/api/runs/{run_id}/trace")
-async def get_trace(run_id: str = Path(pattern=r"^[0-9a-f]{32}$")):
+async def get_trace(request: Request, run_id: str = Path(pattern=r"^[0-9a-f]{32}$")):
     """The graph path of a run, node by node, with timings, tokens and the documents each node used."""
-    run = await get_run(run_id)
+    run = await get_run(request, run_id)
     return {"run_id": run_id, "status": run["status"], "ms": run["ms"], "model": run["model"], "spans": run["spans"]}
 
 
-@app.get("/api/metrics")
+@app.get("/api/metrics", dependencies=[Depends(require_team_key)])
 async def get_metrics():
     return await observability.metrics()
 
 
 # --- tickets ----------------------------------------------------------------------------------------------------
 
-@app.get("/api/tickets", response_model=list[TicketSummary])
+@app.get("/api/tickets", response_model=list[TicketSummary], dependencies=[Depends(require_team_key)])
 async def list_tickets(limit: int = Query(20, ge=1, le=100)):
     try:
         return await ticket_system().list_recent(limit)
@@ -371,7 +387,7 @@ async def list_tickets(limit: int = Query(20, ge=1, le=100)):
         raise HTTPException(503, str(exc)) from None
 
 
-@app.get("/api/tickets/{number}", response_model=TicketDetail)
+@app.get("/api/tickets/{number}", response_model=TicketDetail, dependencies=[Depends(require_team_key)])
 async def get_ticket(number: str):
     try:
         ticket = await ticket_system().get_ticket(number)

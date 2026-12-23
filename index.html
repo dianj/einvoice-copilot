@@ -77,7 +77,8 @@
     .compare-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
     .compare-form fieldset { border: 1px solid var(--line); border-radius: 10px; display: flex; gap: 12px; padding: 8px 12px; }
     .compare-form label.inline { flex-direction: row; align-items: center; gap: 6px; color: var(--text); }
-    input[type=date] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+    .key-form { margin-top: 12px; }
+    input[type=date], input[type=password] { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
     table.compare td { min-width: 200px; }
     table.compare td.na { color: var(--muted); }
     .single { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
@@ -262,6 +263,8 @@ const PARAMS = ["country", "transaction_type", "stage", "taxpayer_size"];
 let xml = null;          // the invoice to validate (text)
 let expected = null;     // expected rule ids when a sample is loaded
 let samples = {};
+// sessionStorage name of the team key (see teamFetch). Declared here: a tab opened from the address loads at start-up.
+const TEAM_KEY = "einvoice-team-key";
 
 function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
@@ -828,9 +831,37 @@ function tile(value, label) {
 
 function seconds(ms) { return ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`; }
 
+// --- team key (API_KEY on the server) ---------------------------------------------------------------------------
+// Metrics and Tickets are team views: with API_KEY set the server answers 401 until the request carries the key.
+// The key is asked for in the tab and kept for this browser session only (sessionStorage, never a cookie).
+function teamFetch(url) {
+    const key = sessionStorage.getItem(TEAM_KEY);
+    return fetch(url, key ? { headers: { "X-API-Key": key } } : {});
+}
+
+// Shows the key form in `box`; `retry` loads the view again with the key typed.
+function askForTeamKey(box, retry) {
+    const wrong = sessionStorage.getItem(TEAM_KEY) !== null;
+    sessionStorage.removeItem(TEAM_KEY);
+    const input = el("input", { type: "password", id: `${box.id}-key`, autocomplete: "off", required: "" });
+    const form = el("form", { class: "compare-form key-form" },
+        el("label", {}, "Access key", input),
+        el("button", { class: "primary", type: "submit" }, "Open"));
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        sessionStorage.setItem(TEAM_KEY, input.value.trim());
+        retry();
+    });
+    box.replaceChildren(
+        el("p", { class: wrong ? "error-box" : "empty" }, wrong ? "That key was not accepted. Try again."
+            : "This view needs the team's access key (API_KEY on the server)."), form);
+    input.focus();
+}
+
 async function loadMetrics() {
     const body = $("metrics-body");
-    const response = await fetch("/api/metrics");
+    const response = await teamFetch("/api/metrics");
+    if (response.status === 401) { askForTeamKey(body, loadMetrics); return; }
     const m = await response.json();
     if (!response.ok) { body.replaceChildren(el("p", { class: "error-box" }, m.detail ?? "Metrics are not available.")); return; }
     const pct = (v) => (v === null ? "–" : `${Math.round(v * 100)}%`);
@@ -855,7 +886,8 @@ $("metrics-refresh").addEventListener("click", loadMetrics);
 // --- tickets tab -------------------------------------------------------------------------------------------------
 async function loadTickets() {
     const list = $("tickets-list");
-    const response = await fetch("/api/tickets");
+    const response = await teamFetch("/api/tickets");
+    if (response.status === 401) { askForTeamKey(list, loadTickets); return; }
     const data = await response.json();
     if (!response.ok) { list.replaceChildren(el("p", { class: "error-box" }, data.detail)); return; }
     if (!data.length) {
@@ -875,7 +907,8 @@ async function loadTickets() {
 
 async function showTicket(number) {
     const box = $("ticket-detail");
-    const response = await fetch(`/api/tickets/${encodeURIComponent(number)}`);
+    const response = await teamFetch(`/api/tickets/${encodeURIComponent(number)}`);
+    if (response.status === 401) { askForTeamKey($("tickets-list"), loadTickets); return; }
     const t = await response.json();
     if (!response.ok) { box.replaceChildren(el("p", { class: "error-box" }, t.detail)); return; }
     box.replaceChildren(el("div", { class: "card" },

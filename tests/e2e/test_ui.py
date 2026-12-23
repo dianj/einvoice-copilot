@@ -223,6 +223,43 @@ def test_trace_of_an_answer_and_the_metrics_tab(page, app_url, fake_lm):
     expect(page.locator("#metrics-body")).to_contain_text("question")
 
 
+def test_with_an_api_key_the_team_tabs_ask_for_it_and_the_trace_does_not(page, app_url, fake_lm, monkeypatch):
+    """T17.B2: with API_KEY set, Metrics and Tickets ask for the key once per browser session; a wrong key is said
+    so; the trace of the user's own answer needs no key."""
+    from copilot import config
+    monkeypatch.setattr(config, "API_KEY", "team-key-1234567890")
+    fake_lm.script("route", route("out_of_scope"))
+    page.goto(app_url)
+    page.fill("#message", "Tell me a joke")
+    page.click("#send")
+    answer = page.locator(".msg.assistant").last
+    answer.get_by_test_id("trace").click()
+    expect(answer.locator(".trace .span").first).to_contain_text("route")
+    page.click("nav >> text=Metrics")
+    expect(page.locator("#metrics-body")).to_contain_text("needs the team's access key")
+    page.get_by_label("Access key").fill("wrong-key-000000000")
+    page.get_by_role("button", name="Open").click()
+    expect(page.locator("#metrics-body")).to_contain_text("That key was not accepted")
+    page.get_by_label("Access key").fill("team-key-1234567890")
+    page.get_by_role("button", name="Open").click()
+    expect(page.locator("#metrics-body .tile").first).to_contain_text("runs")
+    page.click("nav >> text=Tickets")
+    expect(page.locator("#tickets-list")).not_to_contain_text("Loading")      # the key is kept for the session
+    expect(page.locator("#tickets-list")).not_to_contain_text("access key")
+
+
+@pytest.mark.parametrize("view", ["metrics", "tickets"])
+def test_a_team_tab_opened_from_the_address_loads(page, app_url, monkeypatch, view):
+    """Opening /#metrics or /#tickets directly loads the tab on start-up, with and without API_KEY."""
+    from copilot import config
+    body = "#metrics-body" if view == "metrics" else "#tickets-list"
+    page.goto(f"{app_url}/#{view}")
+    expect(page.locator(body)).not_to_contain_text("Loading")
+    monkeypatch.setattr(config, "API_KEY", "team-key-1234567890")
+    page.goto(f"{app_url}/?again#{view}")
+    expect(page.get_by_label("Access key")).to_be_visible()
+
+
 def test_changes_tab_lists_cited_changes_and_drafts_a_requirement(page, app_url, fake_lm):
     page.goto(f"{app_url}/#changes")
     expect(page.locator("#changes-from")).to_have_value("2026-01-01")      # the frozen year
