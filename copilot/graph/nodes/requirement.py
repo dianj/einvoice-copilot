@@ -17,6 +17,7 @@ from langgraph.config import get_config
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
+from copilot.acceptance import with_kit
 from copilot.graph import prompts
 from copilot.graph.nodes.common import reply, traced, unique_passages
 from copilot.graph.texts import text
@@ -184,7 +185,8 @@ async def create_ticket(state) -> dict:
         return reply(text(lang, "ticket_not_approved"))  # never reached through the graph; a second lock
     thread_id = get_config()["configurable"]["thread_id"]
     try:
-        ref = await ticket_system().create_requirement(RequirementDraft.model_validate(draft),
+        ticket = await asyncio.to_thread(with_kit, draft)        # + the acceptance-test kit of its rule ids
+        ref = await ticket_system().create_requirement(RequirementDraft.model_validate(ticket),
                                                        idempotency_key(thread_id, draft), thread_id)
     except TicketSystemError as exc:
         return reply(text(lang, "ticket_failed", reason=str(exc)), notes=list(state.get("notes", [])))

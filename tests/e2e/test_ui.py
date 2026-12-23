@@ -186,8 +186,20 @@ def test_draft_approve_with_an_edit_and_see_the_ticket(page, app_url, fake_lm):
     expect(row).to_contain_text("Orlavia: report invoices to ORTS within 4 hours")
     expect(row).to_contain_text("medium")
     row.click()
-    expect(page.locator("#ticket-detail")).to_contain_text("reported within 4 hours")
+    detail = page.locator("#ticket-detail")
+    expect(detail).to_contain_text("reported within 4 hours")
     expect(page.locator("#tickets-backend")).to_have_text("local fake ServiceNow (SQLite)")
+
+    # The acceptance-test kit (T17.F4): listed in the ticket text and as a table, and downloadable as a zip.
+    story = page.request.get(f"{app_url}/api/tickets/{ticket}").json()["user_story"]
+    assert "OL-05: ol-05-no-issue-time.xml is rejected with OL-05" in story          # what ServiceNow gets
+    expect(detail).not_to_contain_text("is rejected with")                            # here: the table
+    kit = page.locator("#kit-table")
+    expect(kit.locator("tbody tr")).to_have_count(1)
+    expect(kit).to_contain_text("ol-05-no-issue-time.xml")
+    with page.expect_download() as download:
+        page.click("#kit-download")
+    assert download.value.suggested_filename == f"{ticket}-acceptance-tests.zip"
 
 
 def test_reject_creates_no_ticket(page, app_url, fake_lm):

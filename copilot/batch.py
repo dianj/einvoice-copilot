@@ -5,6 +5,9 @@ Uploads come as JSON (`{"files": [{"name", "data": base64}]}`), so the API needs
 them is opened in memory and its `.xml` entries are read. Nothing is written to disk. Limits: MAX_BATCH_FILES files in
 all, MAX_UPLOAD_KB per invoice (also for a zip entry, checked on the bytes actually read, not only on the size the zip
 states: a crafted zip can state a small size and unpack to much more).
+
+An `<name>.expected.json` next to `<name>.xml` in a zip (as in the samples and the acceptance-test kit of a ticket)
+gives that invoice its own parameters and the rule ids it must give; the summary then counts the matches.
 """
 import base64
 import binascii
@@ -15,12 +18,22 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from copilot import config
-from copilot.rules.engine import ValidationReport, rule_set_version, validate
+from copilot.rules.engine import (
+    Country,
+    Stage,
+    TaxpayerSize,
+    TransactionType,
+    ValidationReport,
+    rule_set_version,
+    validate,
+)
 
 SKIPPED = "Not an XML file or a .zip: skipped."
+BAD_EXPECTED = "Its .expected.json is not valid: skipped."
+EXPECTED_MAX = 64 * 1024
 
 
 class BatchError(ValueError):
@@ -32,6 +45,21 @@ class Entry:
     name: str
     data: bytes | None = None
     error: str | None = None
+    params: dict | None = None          # from an .expected.json next to it
+    expected: list[str] | None = None
+
+
+class _Params(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    country: Country | None = None
+    transaction_type: TransactionType | None = None
+    stage: Stage | None = None
+    taxpayer_size: TaxpayerSize | None = None
+
+
+class _Expected(BaseModel):
+    params: _Params = _Params()
+    expected_rule_ids: list[str] = []
 
 
 class BatchFile(BaseModel):
@@ -52,6 +80,7 @@ class BatchSummary(BaseModel):
     unreadable: int               # finding XML-00
     skipped: int                  # not an invoice file, too large, bad base64
     rules: dict[str, int]         # rule id -> number of files with that finding
+    with_expected: int = 0        # files that came with the rule ids they must give
     matches_expected: int | None = None
 
 
@@ -69,6 +98,21 @@ def _is_xml(name: str) -> bool:
     return name.lower().endswith(".xml")
 
 
+def _expected(archive: zipfile.ZipFile, info: zipfile.ZipInfo | None) -> tuple[dict, list[str]] | None:
+    """(params, expected rule ids) from an .expected.json; None if it is not valid. Raises KeyError if absent."""
+    if info is None:
+        raise KeyError
+    if info.file_size > EXPECTED_MAX:
+        return None
+    try:
+        with archive.open(info) as member:
+            raw = member.read(EXPECTED_MAX + 1)
+        meta = _Expected.model_validate_json(raw) if len(raw) <= EXPECTED_MAX else None
+    except (zipfile.BadZipFile, OSError, RuntimeError, ValueError, EOFError, ValidationError):
+        return None
+    return (meta.params.model_dump(exclude_none=True), sorted(meta.expected_rule_ids)) if meta else None
+
+
 def _from_zip(zip_name: str, data: bytes) -> list[Entry]:
     limit = config.MAX_UPLOAD_KB * 1024
     try:
@@ -76,6 +120,7 @@ def _from_zip(zip_name: str, data: bytes) -> list[Entry]:
         infos = archive.infolist()
     except (zipfile.BadZipFile, OSError, ValueError):
         return [Entry(zip_name, error="Not a readable .zip file.")]
+    by_name = {info.filename: info for info in infos}
     entries = []
     for info in infos:
         path = PurePosixPath(info.filename)
@@ -91,7 +136,17 @@ def _from_zip(zip_name: str, data: bytes) -> list[Entry]:
         except (zipfile.BadZipFile, OSError, RuntimeError, ValueError, EOFError):
             entries.append(Entry(name, error="Could not be read from the .zip."))
             continue
-        entries.append(Entry(name, error=_too_large()) if len(content) > limit else Entry(name, content))
+        if len(content) > limit:
+            entries.append(Entry(name, error=_too_large()))
+            continue
+        stem = info.filename[:-len(path.suffix)]
+        try:
+            meta = _expected(archive, by_name.get(stem + ".expected.json"))
+        except KeyError:
+            entries.append(Entry(name, content))
+            continue
+        entries.append(Entry(name, content, params=meta[0], expected=meta[1]) if meta
+                       else Entry(name, error=BAD_EXPECTED))
     return entries
 
 
@@ -142,13 +197,16 @@ def _summarise(rows: list[BatchFile]) -> BatchReport:
         unreadable=sum(r.report is not None and not r.readable for r in rows),
         skipped=sum(r.report is None for r in rows),
         rules=dict(sorted(rules.items())),
+        with_expected=len(with_expected),
         matches_expected=sum(bool(r.matches_expected) for r in with_expected) if with_expected else None)
     return BatchReport(summary=summary, files=rows, rule_set_version=rule_set_version())
 
 
 def validate_batch(entries: list[Entry], params: dict) -> BatchReport:
-    """Every entry with the same parameters (those left out are worked out from each invoice)."""
-    return _summarise([_row(entry, params) for entry in entries])
+    """Every entry with the same parameters (those left out are worked out from each invoice), except one that came
+    with its own .expected.json."""
+    return _summarise([_row(entry, params) if entry.params is None else _row(entry, entry.params, entry.expected)
+                       for entry in entries])
 
 
 def validate_samples() -> BatchReport:

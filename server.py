@@ -22,7 +22,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
 
-from copilot import attachments, batch, config, log_format, observability, retention, threads
+from copilot import acceptance, attachments, batch, config, log_format, observability, retention, threads
+from copilot.acceptance import AcceptanceKit
 from copilot.batch import BatchReport
 from copilot.changes import changes
 from copilot.corpus.loader import corpus
@@ -436,6 +437,18 @@ async def get_ticket(number: str):
     if ticket is None:
         raise HTTPException(404, f"Unknown ticket '{number}'.")
     return ticket
+
+
+@app.get("/api/tickets/{number}/kit", response_model=AcceptanceKit, dependencies=[Depends(require_team_key)])
+async def get_ticket_kit(number: str, format: Literal["json", "zip"] = "json"):
+    """The acceptance-test kit of a ticket's rule ids: per rule an invoice it rejects and one it accepts. As a zip:
+    the invoices with their .expected.json files, ready for Validate > Batch."""
+    ticket = await get_ticket(number)
+    kit = await asyncio.to_thread(acceptance.build_kit, ticket.rule_ids, ticket.country)
+    if format == "json":
+        return kit
+    return Response(acceptance.kit_zip(kit), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{ticket.number}-acceptance-tests.zip"'})
 
 
 # --- samples ----------------------------------------------------------------------------------------------------

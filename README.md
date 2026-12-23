@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-23: 629 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-23: 689 tests, 99 % coverage, ruff clean; real-model evals
 > (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -82,7 +82,8 @@ also inside a zip, counted on the bytes actually read; nothing is written to dis
 (valid, not valid, not a readable invoice, skipped) and counts the files per rule, so the most frequent finding is
 the first thing to fix; a row opens that file's full report. `format=csv` gives one row per finding for a
 spreadsheet (cells that start like a formula are escaped), and the tab also exports the JSON. **Try all samples**
-runs the 60 samples, each with its own parameters: 60 of 60 match their expected findings.
+runs the 60 samples, each with its own parameters: 60 of 60 match their expected findings. An `<name>.expected.json`
+next to an invoice in a zip does the same for any file: its parameters are used and its findings compared.
 
 ## The assistant (LangGraph)
 
@@ -195,6 +196,14 @@ query). A POST is sent again only when it never left (connection refused); after
 instance may have stored the record, so the key is looked up again instead of creating a second ticket. An answer
 that is not the API's JSON (a hibernating developer instance answers 200 with an HTML page) becomes a clear error. One contract test suite runs against the fake, against the REST adapter with a fake Table API, and, with
 `SN_LIVE_TESTS=1`, against a real instance ([setup](docs/SERVICENOW_SETUP.md)). The Tickets tab lists them.
+
+**Acceptance tests.** For every rule id of an approved requirement, the ticket names one invoice that the rule rejects
+and one that it checks and accepts, so the developer who builds the change and the tester who accepts it run the same
+cases. They are picked from the generated samples by what the rule engine does with them (the rule fires; the rule was
+checked and did not fire), preferring the ticket's country and the fewest other findings; all 44 rules have a pair.
+The list goes into the ticket text (also in ServiceNow, without a new field); the ticket view shows it as a table, and
+`GET /api/tickets/{number}/kit?format=zip` downloads the invoices with their `.expected.json`, ready for Validate >
+Batch.
 Checked against a ServiceNow Personal Developer Instance: the 19 contract tests pass live, and a draft from the chat
 became a real `LOCREQ` record after the approval. The live run found one thing the fakes could not: ServiceNow
 silently dropped the title, because the integration user may write the table's own columns but not the field
@@ -488,7 +497,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 629 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 689 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do

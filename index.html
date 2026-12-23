@@ -109,6 +109,12 @@
     .draft-cell { margin-left: 6px; font-size: 12px; padding: 2px 8px; }
     #tickets-table tr.pick { cursor: pointer; }
     #tickets-table tr.pick:hover td { background: var(--panel-2); }
+    .story { white-space: pre-line; }
+    .kit { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+    .kit h4 { margin: 0; font-size: 13px; }
+    #kit-table { font-size: 12px; }
+    #kit-table td { overflow-wrap: anywhere; }
+    .kit .back { align-self: flex-start; }
     .tickets { display: grid; grid-template-columns: 1fr minmax(280px, 420px); gap: 20px; align-items: start; }
     .trace { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 12px; }
     .trace .span { display: grid; grid-template-columns: 140px 1fr 70px; gap: 8px; align-items: center; padding: 2px 0; }
@@ -519,9 +525,9 @@ function renderBatchNodes() {
         el("span", { class: "badge" }, `${s.skipped} skipped`),
         el("span", { class: "badge mono" }, batchReport.rule_set_version));
     if (s.matches_expected !== null) {
-        const all = s.matches_expected === s.files;
+        const all = s.matches_expected === s.with_expected;
         summary.append(el("span", { class: `badge ${all ? "match" : "error"}` },
-            `matches the expected: ${s.matches_expected} of ${s.files}`));
+            `matches the expected: ${s.matches_expected} of ${s.with_expected}`));
     }
     const csv = el("button", { class: "secondary", id: "batch-csv", type: "button" }, "Export CSV");
     const json = el("button", { class: "secondary", id: "batch-json", type: "button" }, "Export JSON");
@@ -541,7 +547,7 @@ function renderBatchNodes() {
     const fileRows = batchReport.files.map((file, index) => {
         const cells = [el("td", { class: "mono" }, file.name), el("td", {}, file.report?.country ?? "–"),
             el("td", {}, verdictOf(file)), el("td", { class: "mono" }, file.rule_ids.join(", ") || "–")];
-        if (withExpected) cells.push(el("td", {}, file.matches_expected ? "matches" : "differs"));
+        if (withExpected) cells.push(el("td", {}, file.matches_expected === null ? "–" : file.matches_expected ? "matches" : "differs"));
         if (!file.report) return el("tr", {}, ...cells);
         const row = el("tr", { class: "pick", tabindex: "0", "aria-label": `Open the report of ${file.name}` }, ...cells);
         row.addEventListener("click", () => showBatchFile(index));
@@ -553,8 +559,8 @@ function renderBatchNodes() {
             el("tbody", {}, ...fileRows)));
     const wrapper = el("div", { class: "batch-result" }, summary);
     if (withExpected) {
-        wrapper.append(el("p", { class: "empty" }, "Each sample was checked with its own parameters (from its "
-            + ".expected.json), not the ones on the left, and compared with the findings it expects."));
+        wrapper.append(el("p", { class: "empty" }, "Files with an .expected.json (all samples, a test kit) were "
+            + "checked with its parameters, not the ones on the left, and compared with the findings it expects."));
     }
     wrapper.append(rules, files);
     return wrapper;
@@ -1101,10 +1107,39 @@ async function showTicket(number) {
     box.replaceChildren(el("div", { class: "card" },
         el("h3", {}, `${t.number}: ${t.title}`),
         el("div", { class: "sub" }, `${COUNTRY_NAMES[t.country] ?? t.country} · effective ${t.effective_date ?? "—"} · priority ${t.priority}`),
-        el("div", {}, t.user_story),
+        el("div", { class: "story" }, t.user_story.split("\n\nAcceptance tests")[0]),   // the kit: as a table below
         el("ul", {}, ...t.acceptance_criteria.map((c) => el("li", {}, c))),
         el("div", { class: "row" }, ...t.rule_ids.map((id) => el("span", { class: "badge mono" }, id)), ...t.doc_refs.map(chip)),
-        t.url ? el("a", { href: t.url, target: "_blank", rel: "noopener" }, "Open in ServiceNow") : ""));
+        t.url ? el("a", { href: t.url, target: "_blank", rel: "noopener" }, "Open in ServiceNow") : "",
+        el("section", { class: "kit", id: "kit", "aria-labelledby": "kit-title" },
+            el("h4", { id: "kit-title" }, "Acceptance tests"), el("p", { class: "empty" }, "Loading…"))));
+    if (t.rule_ids.length) showKit(t.number);
+    else $("kit").replaceChildren($("kit-title"), el("p", { class: "empty" }, "No rule ids in this ticket, so no test invoices."));
+}
+
+// The acceptance-test kit (T17.F4): per rule id an invoice the rule rejects and one it accepts.
+async function showKit(number) {
+    const box = $("kit");
+    const response = await teamFetch(`/api/tickets/${encodeURIComponent(number)}/kit`);
+    const kit = await response.json();
+    if (!response.ok) { box.replaceChildren($("kit-title"), el("p", { class: "error-box" }, kit.detail)); return; }
+    const byRule = {};
+    for (const c of kit.cases) (byRule[c.rule_id] ??= {})[c.outcome] = c.file;
+    const rows = kit.rule_ids.map((id) => byRule[id]
+        ? el("tr", {}, el("td", { class: "mono" }, id), el("td", { class: "mono" }, byRule[id].fails), el("td", { class: "mono" }, byRule[id].passes))
+        : el("tr", {}, el("td", { class: "mono" }, id), el("td", { colspan: "2" }, "No sample yet: write one before the change is accepted.")));
+    const button = el("button", { class: "secondary back", id: "kit-download", type: "button" }, "Download test kit (.zip)");
+    button.addEventListener("click", async () => {
+        const zip = await teamFetch(`/api/tickets/${encodeURIComponent(number)}/kit?format=zip`);
+        if (zip.ok) download(`${number}-acceptance-tests.zip`, await zip.blob());
+    });
+    box.replaceChildren($("kit-title"),
+        el("table", { id: "kit-table" },
+            el("thead", {}, el("tr", {}, ...["Rule", "Rejected", "Accepted"].map((h) => el("th", { scope: "col" }, h)))),
+            el("tbody", {}, ...rows)),
+        button,
+        el("p", { class: "empty" }, `${kit.cases.length} cases from the samples, checked by the rule engine (${kit.rule_set_version}). `
+            + "Drop the zip into Validate › Batch: each invoice is checked with its own parameters."));
 }
 $("tickets-refresh").addEventListener("click", loadTickets);
 
