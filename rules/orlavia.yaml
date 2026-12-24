@@ -14,6 +14,7 @@ rules:
     message: "Seller tax ID '{value}' is not an Orlavian tax ID (OL + ten digits)."
     fix_hint: Use the seller's Orlavian tax ID, for example OL1234567890.
     doc_ref: [OL-TS-01 §2]
+    en16931: {match: stricter, rules: [BR-CO-09], note: "Country prefix (as BR-CO-09 asks) plus the Orlavian format."}
 
   - id: OL-02
     title: The invoice carries an ORTS QR payload
@@ -25,6 +26,7 @@ rules:
     message: The invoice has no ORTS QR payload.
     fix_hint: Add cac:AdditionalDocumentReference/cbc:ID with schemeID "ORTS-QR" and the payload defined in OL-TS-01 §4.
     doc_ref: [OL-TS-01 §4]
+    en16931: {match: none, note: "National QR payload."}
 
   - id: OL-03
     title: The QR hash matches the invoice data
@@ -36,6 +38,7 @@ rules:
     message: "The QR payload does not match the invoice: {value}."
     fix_hint: Rebuild the payload and its hash from the final invoice data, as in OL-TS-01 §4.
     doc_ref: [OL-TS-01 §4]
+    en16931: {match: none, note: "National QR payload."}
 
   - id: OL-04
     title: A self-billed invoice references the self-billing agreement
@@ -49,6 +52,7 @@ rules:
     message: The self-billed invoice (type 389) does not reference a self-billing agreement.
     fix_hint: Add cac:ContractDocumentReference with cbc:DocumentTypeCode "SBA" and the agreement number in cbc:ID.
     doc_ref: [OL-TS-01 §5]
+    en16931: {match: none, note: "National self-billing rule."}
 
   - id: OL-05
     title: The issue time is present
@@ -60,6 +64,7 @@ rules:
     message: The invoice has no issue time, so the ORTS reporting deadline cannot be checked.
     fix_hint: Add cbc:IssueTime (hh:mm:ss, Orlavian local time).
     doc_ref: [OL-TS-01 §3]
+    en16931: {match: none, note: "EN 16931 has no issue time."}
 
   - id: OL-06
     title: The issue time is a valid time hh:mm:ss
@@ -71,6 +76,7 @@ rules:
     message: "The issue time '{value}' is not a time in the form hh:mm:ss."
     fix_hint: Write the issue time as hh:mm:ss in Orlavian local time, for example 14:05:00.
     doc_ref: [OL-TS-01 §7]
+    en16931: {match: none, note: "EN 16931 has no issue time."}
 
   - id: OL-07
     title: A business buyer has an Orlavian tax ID
@@ -82,6 +88,7 @@ rules:
     message: "Buyer tax ID '{value}' is not an Orlavian tax ID (OL and ten digits)."
     fix_hint: State the buyer's Orlavian tax ID, for example OL0987654321; invoices to consumers need none.
     doc_ref: [OL-TS-01 §7]
+    en16931: {match: none, note: "In EN 16931 the buyer VAT identifier is required only for some VAT categories."}
 
   - id: OL-08
     title: The invoice names the ORTS profile v2
@@ -93,3 +100,4 @@ rules:
     message: "The specification identifier '{value}' is not the ORTS profile urn:cim:1.0#orts:2."
     fix_hint: Set cbc:CustomizationID to urn:cim:1.0#orts:2.
     doc_ref: [OL-TS-01 §7]
+    en16931: {match: stricter, rules: [BR-01], note: "The specification identifier must name the ORTS profile."}

@@ -14,6 +14,10 @@ rules:
     message: "Seller tax ID '{value}' is not a valid Valdorian tax ID (VD + nine digits, mod-11 check digit)."
     fix_hint: Use the tax ID registered with the Valdorian Revenue Office; the check digit is computed as in VD-TS-02 §4.
     doc_ref: [VD-TS-02 §4]
+    en16931:
+      match: stricter
+      rules: [BR-CO-09]
+      note: "Country prefix (as BR-CO-09 asks) plus the Valdorian format and check digit."
 
   - id: VD-02
     title: Buyer tax ID is a valid Valdorian tax ID (B2B)
@@ -25,6 +29,10 @@ rules:
     message: "Buyer tax ID '{value}' is missing or not a valid Valdorian tax ID."
     fix_hint: Add the buyer's Valdorian tax ID (VD + nine digits) in the buyer's cac:PartyTaxScheme/cbc:CompanyID.
     doc_ref: [VD-TS-02 §4]
+    en16931:
+      match: stricter
+      rules: [BR-CO-09]
+      note: "Country prefix (as BR-CO-09 asks) plus the Valdorian format and check digit."
 
   - id: VD-03
     title: Invoice number follows the series format
@@ -36,6 +44,7 @@ rules:
     message: "Invoice number '{value}' does not follow SERIES-YYYY-NNNNNN with the year of the issue date."
     fix_hint: "Use a series prefix of 2-4 capital letters, the issue year and a 6-digit sequence, e.g. INV-2026-000123."
     doc_ref: [VD-TS-02 §3]
+    en16931: {match: stricter, rules: [BR-02], note: "A national invoice number format."}
 
   - id: VD-04
     title: Zero-rated VAT lines state an exemption reason
@@ -49,6 +58,10 @@ rules:
     message: A VAT subtotal at 0 % has no exemption reason.
     fix_hint: Add cbc:TaxExemptionReason to every 0 % tax category, citing the legal basis of the exemption.
     doc_ref: [VD-TS-02 §5]
+    en16931:
+      match: differs
+      rules: [BR-E-10, BR-Z-10]
+      note: "VD-04 asks for a reason on every 0 % subtotal; EN 16931 asks for one on exempt (E) subtotals (BR-E-10) and forbids one on zero-rated (Z) subtotals (BR-Z-10)."
 
   - id: VD-05
     title: A cleared credit note references the original Clearance ID
@@ -63,6 +76,7 @@ rules:
     message: The credit note does not reference the Clearance ID of the invoice it corrects.
     fix_hint: Add cac:BillingReference/cac:AdditionalDocumentReference/cbc:ID with schemeID "VCP" and the original Clearance ID.
     doc_ref: [VD-TS-02 §7]
+    en16931: {match: none, note: "National clearance."}
 
   - id: VD-06
     title: B2B clearance scope can be determined (large taxpayers only until 30 June 2026)
@@ -75,6 +89,7 @@ rules:
     message: "From 1 January to 30 June 2026 only large taxpayers must clear B2B invoices; the taxpayer size is unknown."
     fix_hint: Set taxpayer_size to 'large' (turnover above EUR 10 million) or 'other' to know whether VCP clearance is mandatory.
     doc_ref: [VD-TS-02 §8]
+    en16931: {match: none, note: "National clearance scope."}
 
   - id: VD-07
     title: A public-sector invoice states its due date
@@ -86,6 +101,7 @@ rules:
     message: The invoice to a public-sector buyer has no due date.
     fix_hint: Add cbc:DueDate (YYYY-MM-DD) with the payment due date agreed with the public buyer.
     doc_ref: [VD-TS-02 §9]
+    en16931: {match: none, note: "In EN 16931 the payment due date (BT-9) is optional."}
 
   - id: VD-08
     title: A credit transfer states a valid payee IBAN
@@ -97,6 +113,7 @@ rules:
     message: "The payee account '{value}' is not a valid IBAN (ISO 13616 check digits)."
     fix_hint: State the IBAN of the account to pay into in cac:PayeeFinancialAccount/cbc:ID and check its two check digits.
     doc_ref: [VD-TS-02 §9]
+    en16931: {match: stricter, rules: [BR-50, BR-61], note: "The IBAN must also pass its check digits."}
 
   - id: VD-09
     title: A cleared invoice carries a well-formed Clearance ID
@@ -109,6 +126,7 @@ rules:
     message: "The cleared invoice has no valid Clearance ID (found '{value}'; expected VCP-YYYY-NNNNNNNN)."
     fix_hint: Copy the Clearance ID returned by VCP into cac:AdditionalDocumentReference/cbc:ID with schemeID "VCP".
     doc_ref: [VD-TS-02 §6]
+    en16931: {match: none, note: "National clearance."}
 
   - id: VD-10
     title: The invoice names the VCP profile v2.1
@@ -120,3 +138,4 @@ rules:
     message: "The specification identifier '{value}' is not the VCP profile urn:cim:1.0#vcp:2.1."
     fix_hint: Set cbc:CustomizationID to urn:cim:1.0#vcp:2.1 (invoice software built for v1.4 must be updated).
     doc_ref: [VD-TS-02 §9]
+    en16931: {match: stricter, rules: [BR-01], note: "The specification identifier must name the VCP profile."}

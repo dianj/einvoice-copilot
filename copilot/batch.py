@@ -222,7 +222,7 @@ def validate_samples() -> BatchReport:
 
 
 CSV_COLUMNS = ["file", "verdict", "country", "transaction_type", "stage", "issue_date", "rule_date", "rule_id",
-               "severity", "title", "location", "message", "fix_hint", "doc_ref", "rule_set_version"]
+               "severity", "title", "location", "message", "fix_hint", "doc_ref", "en16931", "rule_set_version"]
 
 
 def _cell(value) -> str:
@@ -243,9 +243,10 @@ def to_csv(report: BatchReport) -> str:
                 r and r.rule_date]
         findings = r.findings if r else []
         if not findings:
-            empty = ["", "", "", "", row.error or "", "", "", r and r.rule_set_version]
+            empty = ["", "", "", "", row.error or "", "", "", "", r and r.rule_set_version]
             writer.writerow([_cell(v) for v in [*base, *empty]])
         for f in findings:
             writer.writerow([_cell(v) for v in [*base, f.rule_id, f.severity, f.title, f.location, f.message,
-                                                 f.fix_hint, "; ".join(f.doc_ref), r.rule_set_version]])
+                                                 f.fix_hint, "; ".join(f.doc_ref), "; ".join(f.en16931),
+                                                 r.rule_set_version]])
     return out.getvalue()

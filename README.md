@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-23: 689 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-24: 752 tests, 99 % coverage, ruff clean; real-model evals
 > (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -63,8 +63,16 @@ LLM involved.
   allowances and charges. Code lists (currencies, UN/ECE units, UNCL 5305 VAT categories) merge per country (Orlavia
   adds type code 389). Like a national CIUS on EN 16931, each country names its own profile in `cbc:CustomizationID`
   (`urn:cim:1.0#kesnet:3`) and its rules sit on top of the 18 shared ones.
-- **Report:** every finding has the rule id, severity, XPath location, the value found, a fix and the document
-  section it rests on (`KS-CL-01 §2`). The report names the rule set version (a hash of the rule files).
+- **EN 16931 layer:** each rule names the real EN 16931 business rules it corresponds to and how: **8 the same**
+  (CORE-09 = BR-CO-10), **18 stricter** as a CIUS may be (VD-08 asks for a valid IBAN where BR-61 asks for one),
+  **16 national** with no EN 16931 rule, and **2 that differ**, which a real CIUS may not: the CIM accepts VAT
+  category AA, and VD-04 asks for an exemption reason on zero-rated subtotals that BR-Z-10 forbids. The ids are
+  checked against the official CEN/TC 434 validation artefacts v1.3.16; the mapping is by meaning (the official
+  Schematron is not run). Table: [docs/EN16931_MAPPING.md](docs/EN16931_MAPPING.md); also in `/api/rules`, the MCP
+  `list_rules` tool and the batch CSV export.
+- **Report:** every finding has the rule id, severity, XPath location, the value found, a fix, the document
+  section it rests on (`KS-CL-01 §2`) and its EN 16931 rules. The report names the rule set version (a hash of the
+  rule files).
 - **Untrusted input:** no DTDs, entities or network access in the XML parser (XXE and "billion laughs" are tested),
   a size limit, and text such as a `cbc:Note` claiming "pre-approved" is data: it changes nothing.
 
@@ -497,7 +505,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 689 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 752 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do

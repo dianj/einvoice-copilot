@@ -20,6 +20,7 @@ rules:
     message: The invoice has no invoice number.
     fix_hint: Set cbc:ID to the invoice number from your numbering series.
     doc_ref: [COM-02 §4]
+    en16931: {match: same, rules: [BR-02]}
 
   - id: CORE-02
     title: Issue date is present and a valid date
@@ -31,6 +32,7 @@ rules:
     message: "The issue date '{value}' is missing or not a date in the form YYYY-MM-DD."
     fix_hint: Write the issue date as YYYY-MM-DD, for example 2026-03-05.
     doc_ref: [COM-02 §4]
+    en16931: {match: same, rules: [BR-03]}
 
   - id: CORE-03
     title: Invoice type code is in the code list
@@ -42,6 +44,7 @@ rules:
     message: "Invoice type code '{value}' is not allowed here."
     fix_hint: Use 380 for an invoice or 381 for a credit note (Orlavia also allows 389 for self-billing).
     doc_ref: [COM-02 §3]
+    en16931: {match: stricter, rules: [BR-04, BR-CL-01], note: "Only 380 and 381 of UNTDID 1001; Orlavia adds 389."}
 
   - id: CORE-04
     title: Document currency code is in the code list
@@ -53,6 +56,10 @@ rules:
     message: "Currency code '{value}' is not in the CIM currency list."
     fix_hint: Use a three-letter code from the CIM currency list, for example EUR or KSK.
     doc_ref: [COM-02 §3]
+    en16931:
+      match: stricter
+      rules: [BR-05, BR-CL-04]
+      note: "A subset of ISO 4217 plus the fictional Kestrian krona (KSK)."
 
   - id: CORE-05
     title: Seller and buyer names are present
@@ -66,6 +73,7 @@ rules:
     message: The seller's or the buyer's legal name is missing.
     fix_hint: Fill cbc:RegistrationName in cac:PartyLegalEntity for both parties.
     doc_ref: [COM-02 §4]
+    en16931: {match: same, rules: [BR-06, BR-07]}
 
   - id: CORE-06
     title: Seller tax ID is present
@@ -77,6 +85,10 @@ rules:
     message: The seller's tax ID is missing.
     fix_hint: Add the seller's VAT registration number in cac:PartyTaxScheme/cbc:CompanyID.
     doc_ref: [COM-02 §4]
+    en16931:
+      match: stricter
+      rules: [BR-CO-26]
+      note: "EN 16931 accepts a seller identifier, legal registration identifier or VAT identifier; the CIM asks for the tax ID."
 
   - id: CORE-07
     title: The invoice has at least one line
@@ -88,6 +100,7 @@ rules:
     message: The invoice has no invoice lines.
     fix_hint: Add at least one cac:InvoiceLine with quantity, price and net amount.
     doc_ref: [COM-02 §4]
+    en16931: {match: same, rules: [BR-16]}
 
   - id: CORE-08
     title: Line net amount equals quantity times price
@@ -99,6 +112,7 @@ rules:
     message: "Line {value}: the net amount does not equal quantity x price (tolerance 0.01)."
     fix_hint: Recalculate cbc:LineExtensionAmount as cbc:InvoicedQuantity x cac:Price/cbc:PriceAmount, rounded to 2 decimals.
     doc_ref: [COM-02 §5]
+    en16931: {match: none, note: "EN 16931 has no business rule for line net amount = quantity x price."}
 
   - id: CORE-09
     title: Sum of line net amounts equals the total without VAT
@@ -110,6 +124,7 @@ rules:
     message: "The sum of the line net amounts does not equal the document total {value} (tolerance 0.01)."
     fix_hint: Set cac:LegalMonetaryTotal/cbc:LineExtensionAmount to the sum of all line net amounts.
     doc_ref: [COM-02 §5]
+    en16931: {match: same, rules: [BR-CO-10]}
 
   - id: CORE-10
     title: VAT breakdown is consistent
@@ -121,6 +136,7 @@ rules:
     message: "VAT breakdown error: {value}."
     fix_hint: For each VAT rate, tax amount = taxable amount x rate; the VAT total is the sum of the subtotals.
     doc_ref: [COM-02 §5]
+    en16931: {match: same, rules: [BR-CO-14, BR-CO-17]}
 
   - id: CORE-11
     title: Amount due equals the total with VAT minus prepaid amounts
@@ -132,6 +148,7 @@ rules:
     message: "The amount due {value} does not equal the total with VAT minus prepaid amounts (tolerance 0.01)."
     fix_hint: Set cbc:PayableAmount = cbc:TaxInclusiveAmount - cbc:PrepaidAmount (+ cbc:PayableRoundingAmount).
     doc_ref: [COM-02 §5]
+    en16931: {match: same, rules: [BR-CO-16]}
 
   - id: CORE-12
     title: A credit note references the original invoice
@@ -145,6 +162,7 @@ rules:
     message: The credit note does not reference the invoice it corrects.
     fix_hint: Add cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID with the original invoice number.
     doc_ref: [COM-02 §6]
+    en16931: {match: none, note: "In EN 16931 the preceding invoice reference (BT-25) is optional."}
 
   - id: CORE-13
     title: The invoice names the CIM as its specification
@@ -156,6 +174,7 @@ rules:
     message: "The specification identifier '{value}' does not start with urn:cim:1.0."
     fix_hint: Set cbc:CustomizationID to urn:cim:1.0 or to the national profile built on it, such as urn:cim:1.0#vcp:2.1.
     doc_ref: [COM-02 §8]
+    en16931: {match: stricter, rules: [BR-01], note: "The specification identifier must name the CIM."}
 
   - id: CORE-14
     title: The due date is a date on or after the issue date
@@ -167,6 +186,7 @@ rules:
     message: "The due date '{value}' is not a date in the form YYYY-MM-DD on or after the issue date."
     fix_hint: Write the due date as YYYY-MM-DD, no earlier than cbc:IssueDate, or leave it out.
     doc_ref: [COM-02 §8]
+    en16931: {match: none}
 
   - id: CORE-15
     title: Units of measure are in the code list
@@ -178,6 +198,7 @@ rules:
     message: "Unit code '{value}' is not in the CIM unit list (UN/ECE Recommendation 20)."
     fix_hint: Use a UN/ECE Recommendation 20 code, for example C62 (one), KGM (kilogram) or HUR (hour).
     doc_ref: [COM-02 §8]
+    en16931: {match: stricter, rules: [BR-CL-23], note: "A subset of UN/ECE Recommendation 20."}
 
   - id: CORE-16
     title: VAT category codes are in the code list
@@ -189,6 +210,10 @@ rules:
     message: "VAT category code '{value}' is not in the CIM list (UNCL 5305)."
     fix_hint: Use S (standard), AA (reduced), Z (zero rated), E (exempt), AE (reverse charge), K, G or O.
     doc_ref: [COM-02 §8]
+    en16931:
+      match: differs
+      rules: [BR-CL-17, BR-CL-18]
+      note: "The CIM list also has AA (lower rate, used by Kestria); EN 16931 does not accept AA and writes a lower rate as category S with its own percentage."
 
   - id: CORE-17
     title: Each line's VAT category and rate appear in the VAT breakdown
@@ -200,6 +225,10 @@ rules:
     message: "{value} has no matching VAT subtotal."
     fix_hint: Give the line the category and rate of one of the VAT subtotals, or add the missing subtotal.
     doc_ref: [COM-02 §8]
+    en16931:
+      match: stricter
+      rules: [BR-AE-01, BR-E-01, BR-S-01, BR-Z-01]
+      note: "EN 16931 asks for a VAT breakdown per category; the CIM also matches the rate."
 
   - id: CORE-18
     title: Document totals follow from the lines, allowances, charges and VAT
@@ -213,3 +242,4 @@ rules:
       Total without VAT = line total - allowances + charges; total with VAT = total without VAT + VAT total;
       the allowance and charge totals are the sums of the document-level allowances and charges.
     doc_ref: [COM-02 §8]
+    en16931: {match: same, rules: [BR-CO-11, BR-CO-12, BR-CO-13, BR-CO-15]}

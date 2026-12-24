@@ -14,6 +14,7 @@ rules:
     message: "Seller tax ID '{value}' is not a Kestrian tax ID (KS + eight digits)."
     fix_hint: Use the seller's Kestrian tax ID, for example KS12345678.
     doc_ref: [KS-TS-01 §3]
+    en16931: {match: stricter, rules: [BR-CO-09], note: "Country prefix (as BR-CO-09 asks) plus the Kestrian format."}
 
   - id: KS-02
     title: Seller and buyer have KesNet endpoint IDs
@@ -27,6 +28,10 @@ rules:
     message: The seller or the buyer has no KesNet endpoint ID.
     fix_hint: Add cbc:EndpointID with schemeID "KESNET" for both parties, as registered with their access points.
     doc_ref: [KS-TS-01 §2]
+    en16931:
+      match: stricter
+      rules: [BR-62, BR-63]
+      note: "EN 16931 asks for a scheme only when an electronic address is given; Kestria requires both addresses with scheme KESNET."
 
   - id: KS-03
     title: A foreign-currency invoice states KSK as tax currency
@@ -38,6 +43,7 @@ rules:
     message: The invoice is not in KSK but does not state KSK as the tax currency.
     fix_hint: Add cbc:TaxCurrencyCode with the value KSK.
     doc_ref: [KS-TS-01 §4]
+    en16931: {match: none, note: "In EN 16931 the VAT accounting currency (BT-6) is optional."}
 
   - id: KS-04
     title: A foreign-currency invoice states the VAT total in KSK
@@ -51,6 +57,7 @@ rules:
     message: The invoice is not in KSK but has no second VAT total in KSK.
     fix_hint: Add a second cac:TaxTotal with only cbc:TaxAmount in KSK, converted at the official rate.
     doc_ref: [KS-TS-01 §4]
+    en16931: {match: stricter, rules: [BR-53], note: "Required for every foreign-currency invoice, in KSK."}
 
   - id: KS-05
     title: VAT rates are valid for the tax point date
@@ -62,6 +69,7 @@ rules:
     message: "{value}"
     fix_hint: Use the rate of the VAT code list in force on the tax point date (cbc:TaxPointDate, else the issue date).
     doc_ref: [KS-CL-01 §2, KS-TS-01 §5]
+    en16931: {match: none, note: "National VAT rates by date."}
 
   - id: KS-06
     title: A public-sector invoice has a buyer reference
@@ -73,6 +81,7 @@ rules:
     message: The invoice to a public-sector buyer has no buyer reference.
     fix_hint: Add cbc:BuyerReference with the order or commitment number given by the public buyer.
     doc_ref: [KS-TS-01 §6]
+    en16931: {match: none, note: "In EN 16931 the buyer reference (BT-10) is optional."}
 
   - id: KS-07
     title: The invoice names the KesNet profile v3
@@ -84,6 +93,7 @@ rules:
     message: "The specification identifier '{value}' is not the KesNet profile urn:cim:1.0#kesnet:3."
     fix_hint: Set cbc:CustomizationID to urn:cim:1.0#kesnet:3; the access points route invoices by this profile.
     doc_ref: [KS-TS-01 §7]
+    en16931: {match: stricter, rules: [BR-01], note: "The specification identifier must name the KesNet profile."}
 
   - id: KS-08
     title: Exempt VAT subtotals state an exemption reason
@@ -97,3 +107,4 @@ rules:
     message: A VAT subtotal in category E (exempt) does not state why the supply is exempt.
     fix_hint: Add cbc:TaxExemptionReason to the exempt category, citing the exemption in the Kestrian VAT Act.
     doc_ref: [KS-TS-01 §7]
+    en16931: {match: stricter, rules: [BR-E-10], note: "A reason text is required; EN 16931 accepts a text or a code."}

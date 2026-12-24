@@ -32,6 +32,7 @@ class Finding(BaseModel):
     message: str
     fix_hint: str
     doc_ref: list[str]
+    en16931: list[str] = []         # the EN 16931 business rules this rule corresponds to (review T17.F6)
 
 
 class ValidationReport(BaseModel):
@@ -79,7 +80,7 @@ def run_rule(rule: Rule, inv: Invoice, ctx: Context) -> list[Finding]:
         findings.append(Finding(rule_id=rule.id, severity=rule.severity, title=rule.title,
                                 location=location or rule.location, value=value,
                                 message=rule.message.replace("{value}", value), fix_hint=rule.fix_hint,
-                                doc_ref=rule.doc_ref))
+                                doc_ref=rule.doc_ref, en16931=rule.en16931.rules))
     return findings
 
 

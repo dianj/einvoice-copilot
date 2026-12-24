@@ -18,6 +18,35 @@ from copilot import config
 TransactionType = Literal["B2B", "B2G", "B2C"]
 Stage = Literal["pre_clearance", "cleared"]
 DOC_REF = re.compile(r"^(?P<doc>[A-Z]+(?:-[A-Z]+)?-\d{2}) §(?P<section>\d+)$")
+EN16931_ID = re.compile(r"^BR-(?:[A-Z]{1,3}-)?\d{2}$")
+
+
+class En16931(BaseModel):
+    """How a rule relates to the EN 16931 business rules (the European standard a real CIUS builds on).
+
+    same: checks what those rules check; stricter: narrows them, as a CIUS may; differs: allows or asks for something
+    those rules forbid, which a real CIUS may not (the note says what); none: no EN 16931 rule checks this."""
+    match: Literal["same", "stricter", "differs", "none"]
+    rules: list[str] = []
+    note: str = ""
+
+    @field_validator("rules")
+    @classmethod
+    def rule_id_format(cls, ids):
+        for rule_id in ids:
+            if not EN16931_ID.match(rule_id):
+                raise ValueError(f"'{rule_id}' is not an EN 16931 rule id like BR-02 or BR-CO-10")
+        return ids
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.match == "none" and self.rules:
+            raise ValueError("match 'none' lists no EN 16931 rules")
+        if self.match != "none" and not self.rules:
+            raise ValueError(f"match '{self.match}' but no EN 16931 rules are named")
+        if self.match == "differs" and not self.note.strip():
+            raise ValueError("match 'differs' needs a note that says how")
+        return self
 
 
 class Rule(BaseModel):
@@ -34,6 +63,7 @@ class Rule(BaseModel):
     message: str
     fix_hint: str
     doc_ref: list[str]
+    en16931: En16931                        # review T17.F6: the EN 16931 rules it corresponds to
     internal: bool = False                  # not described in any document (none so far)
 
     @field_validator("check")

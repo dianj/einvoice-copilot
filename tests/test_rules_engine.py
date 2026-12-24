@@ -123,7 +123,7 @@ def test_finding_fields_and_value_in_the_message(t):
                    "digit).",
         "fix_hint": "Use the tax ID registered with the Valdorian Revenue Office; the check digit is computed as in "
                     "VD-TS-02 §4.",
-        "doc_ref": ["VD-TS-02 §4"]}
+        "doc_ref": ["VD-TS-02 §4"], "en16931": ["BR-CO-09"]}
 
 
 def test_long_values_are_cut(t):
