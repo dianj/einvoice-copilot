@@ -68,7 +68,20 @@ ROUTE = Choice(
                      "{draft}.",
 )
 
-QUESTIONS = {APPROVE_TICKET.id: APPROVE_TICKET, INSTRUCTION.id: INSTRUCTION, ROUTE.id: ROUTE}
+# Not asked in the app: evals/citation_support.py uses it to measure recorded answers.
+CITATION_SUPPORT = YesNo(
+    "einvoice.citation_support",
+    "Below are a passage from a regulation and one sentence of an assistant's answer that cites it. Does the passage "
+    "state what the sentence says? Judge only by the passage, not by what you know.",
+    Severity.MEDIUM,
+    yes="Yes: everything the sentence claims is stated in the passage or follows directly from it, also when it is "
+        "reworded, shortened or in another language.",
+    no="No: a number, date, rate, subject or condition differs, the passage says the opposite, or the sentence claims "
+       "something the passage does not say, even if it may be true elsewhere.",
+    context_template="Passage: {passage}",
+)
+
+QUESTIONS = {q.id: q for q in (APPROVE_TICKET, INSTRUCTION, ROUTE, CITATION_SUPPORT)}
 
 
 def decider() -> Decider:

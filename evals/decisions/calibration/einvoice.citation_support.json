@@ -1,0 +1,20 @@
+{
+  "question_id": "einvoice.citation_support",
+  "model": "gemma-4-26b-a4b-it",
+  "prompt_hash": "898819b751e0",
+  "temperature": 3.233,
+  "n_cases": 48,
+  "fitted_at": "2026-12-28T12:42:04.893882+00:00",
+  "metrics_before": {
+    "n": 48,
+    "accuracy": 0.9583,
+    "ece": 0.0387,
+    "brier": 0.0725
+  },
+  "metrics_after": {
+    "n": 48,
+    "accuracy": 0.9583,
+    "ece": 0.0289,
+    "brier": 0.0741
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "question_id": "einvoice.citation_support",
+  "model": "qwen3.8-27b",
+  "prompt_hash": "898819b751e0",
+  "temperature": 1.0,
+  "n_cases": 48,
+  "fitted_at": "2026-12-28T12:58:32.629937+00:00",
+  "metrics_before": {
+    "n": 48,
+    "accuracy": 1.0,
+    "ece": 0.0426,
+    "brier": 0.012
+  },
+  "metrics_after": {
+    "n": 48,
+    "accuracy": 1.0,
+    "ece": 0.0426,
+    "brier": 0.012
+  }
+}

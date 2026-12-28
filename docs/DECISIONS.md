@@ -97,6 +97,18 @@ python evals/decisions/route_eval.py --collect && python evals/decisions/route_e
 
 `DECISION_GATE=0` switches both off.
 
+## A question used only for measuring
+
+`einvoice.citation_support` asks whether a cited passage states a sentence. It is not a gate: `evals/citation_support.py`
+uses it on recorded answers. 48 labelled pairs (`evals/decisions/build_support_cases.py`), 2026-12-28:
+
+| Model | Right | T | Misses |
+|---|---|---|---|
+| Gemma 4 26B | 46/48 | 3.233 | refused a sentence the passage states almost word for word; accepted "EUR 50 million" for EUR 10 million |
+| Qwen 3.8 27B | 48/48 | 1.0 | none |
+
+Gemma was confident in both wrong answers (0.99 and 0.87 before calibration), so its judgement is only useful next to a second judge or a person.
+
 ## Limitations
 
 - Each check is one more short model call (in parallel with the main one).
