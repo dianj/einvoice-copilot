@@ -76,6 +76,9 @@ BUSINESS_TZ = os.environ.get("BUSINESS_TZ", "Europe/Sofia")
 
 # "text" (default) or "json": one JSON object per line with run_id and thread_id (copilot/log_format.py).
 LOG_FORMAT = os.environ.get("LOG_FORMAT", "text")
+# An OTLP/gRPC collector, e.g. http://localhost:4317: finished runs are also sent there as traces, without any text
+# (copilot/telemetry.py). Empty = off.
+OTEL_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
 
 
 def today(now: datetime | None = None) -> date:

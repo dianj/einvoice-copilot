@@ -14,4 +14,6 @@ langgraph-checkpoint-sqlite>=3.2.0,<4
 aiosqlite>=0.22.1,<1
 dateparser>=1.5.1,<2
 mcp>=2.4.0,<3  # the read-only MCP server (python -m copilot.mcp_server)
+opentelemetry-sdk>=1.45.2,<2  # optional trace export (copilot/telemetry.py); chromadb needs both packages anyway
+opentelemetry-exporter-otlp-proto-grpc>=1.45.2,<2
 tzdata>=2026.6  # time zones for zoneinfo where the OS has none (Windows, slim images)

@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from pydantic import BaseModel, Field
 
-from copilot import acceptance, attachments, batch, config, log_format, observability, retention, threads
+from copilot import acceptance, attachments, batch, config, log_format, observability, retention, telemetry, threads
 from copilot.acceptance import AcceptanceKit
 from copilot.batch import BatchReport
 from copilot.changes import changes
@@ -59,6 +59,7 @@ async def lifespan(app: FastAPI):
         finally:
             warming.cancel()
             cleaning.cancel()
+            await asyncio.to_thread(telemetry.shutdown)
 
 
 def load_retriever():

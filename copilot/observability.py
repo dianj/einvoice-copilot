@@ -3,7 +3,8 @@
 A run is one request to the graph (a message, a button press or an approval). `start_run` sets the run id in a
 context variable, so every node span (`record_span`, called by the `traced` decorator) and every LLM call
 (`add_tokens`, called by `copilot.llm`) inside that request lands in the same run without the nodes passing ids
-around. Own spans instead of OpenTelemetry: one table, no collector; OTel would be the production step.
+around. Own spans in one table, so the app needs no collector; with one configured, a finished run is also sent there as
+an OpenTelemetry trace (`copilot.telemetry`).
 """
 import contextvars
 import json
@@ -15,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 
 import aiosqlite
 
-from copilot import config
+from copilot import config, telemetry
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -124,6 +125,8 @@ async def finish_run(run_id: str, started: float, status: str, final: dict | Non
          None if not approval else int(bool(approval.get("approved"))),
          (state.get("ticket") or {}).get("number") if approval and approval.get("approved") else None,
          json.dumps(final, ensure_ascii=False) if final else None, run_id))
+    if config.OTEL_ENDPOINT:
+        telemetry.export(await get_run(run_id))
 
 
 async def _execute(sql: str, params: tuple):

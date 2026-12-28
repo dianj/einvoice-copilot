@@ -6,6 +6,7 @@ services:
     environment:
       # LM Studio runs on the host machine, not in the container.
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:1235/v1}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     env_file:
       - path: .env
         required: false
@@ -15,6 +16,15 @@ services:
       - app-data:/app/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # Optional trace viewer: OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317 docker compose --profile tracing up
+  # then http://localhost:16686. It keeps traces in memory only.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [tracing]
+    ports:
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
 
 volumes:
   app-data:
