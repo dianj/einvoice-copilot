@@ -2,7 +2,8 @@ services:
   app:
     build: .
     ports:
-      - "8000:8000"
+      # Local demo: reachable from this machine only.
+      - "127.0.0.1:8000:8000"
     environment:
       # LM Studio runs on the host machine, not in the container.
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:1235/v1}
