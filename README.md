@@ -20,7 +20,7 @@ approvals and routing, **observability** (a trace per answer, metrics), a read-o
 [solution brief](docs/SOLUTION_BRIEF.md); a 3-minute [live demo script](docs/DEMO_SCRIPT.md); how it was built and
 checked: [docs/HOW_IT_WAS_BUILT.md](docs/HOW_IT_WAS_BUILT.md).
 
-> **Status:** complete portfolio demo, verified 2026-12-24: 752 tests, 99 % coverage, ruff clean; real-model evals
+> **Status:** complete portfolio demo, verified 2026-12-28: 765 tests, 99 % coverage, ruff clean; real-model evals
 > (2026-12-04) Gemma 4 26B 86/86 and Qwen 3.8 27B 43/43 on 43 development cases, 38/40 and 19/20 on a held-out set. See [Limitations](#limitations) and
 > [What production would need](#what-production-would-need).
 
@@ -300,8 +300,17 @@ extract_date → retrieve → answer_grounded, with times); the **Metrics** tab 
 per-node latency (p50 / p95), tokens, the share of questions answered "not in the documents", findings per rule,
 tickets and approvals. The decision gates are on the trace too: on the span of the node that asked (the route
 check on `route`; a typed approval is a short run of its own, `approval_gate`), each with its answer, calibrated
-probability, action and time, and `/api/metrics` counts their actions. API: `/api/runs/{id}`,
+probability, action and time, and `/api/metrics` counts their actions; it also has time and tokens per kind of request. API: `/api/runs/{id}`,
 `/api/runs/{id}/trace`, `/api/metrics`.
+
+**OpenTelemetry (optional).** With `OTEL_EXPORTER_OTLP_ENDPOINT` set (an OTLP/gRPC collector, e.g.
+`http://localhost:4317`) every finished run is also sent as one trace: a span for the run, one per node, the gate
+decisions as events, model and token counts under the GenAI semantic conventions (`gen_ai.*`). The trace id is the run
+id, so a run seen in the app is found in the tracing backend by the same id. No message, answer, invoice or error text
+is sent, and a collector that is down costs a log line, not an answer ([copilot/telemetry.py](copilot/telemetry.py)).
+`docker compose --profile tracing up` starts a local Jaeger next to the app ([docker-compose.yml](docker-compose.yml)).
+Tested with an OTLP receiver inside the test suite and by hand with Jaeger 2.23 (2026-12-28: the 43 replayed eval cases
+arrived as 49 traces, one per run).
 
 **Retention.** Invoices and the conversations about them hold personal data, so nothing is kept longer than
 `RETENTION_DAYS` (default 30; `0` keeps everything): at start-up and then daily the app deletes uploaded invoices,
@@ -386,6 +395,34 @@ Reports: [latest](evals/results/t17-f7.md), [second review round](evals/results/
 [E5](evals/results/latest.md), [Qwen injection](evals/results/e5-injection-qwen.md),
 [conflict group ×5 on Gemma](evals/results/e5-conflict-gemma.md). The prompt version of every run is in
 `copilot/graph/prompts.py` and on every trace.
+
+**Do the citations support the answers?** The app checks that a citation names a passage it retrieved; it does not check
+that the passage says what the sentence claims. [evals/citation_support.py](evals/citation_support.py) measures that on
+the recorded answers: each sentence of the 19 different grounded answers on the Gemma tape is judged against the
+passages it cites, with one yes/no question. The judges were first measured on 48 labelled statement and passage pairs
+(changed numbers, dates and subjects, claims the passage does not make, the wrong section): Gemma 46/48, Qwen 48/48.
+
+| | Judged by Gemma | Judged by Qwen |
+|---|---|---|
+| Sentences with a citation | 47/49 | 47/49 |
+| Cited passages support the sentence | 46/47 (89–100 %) | 46/47 (89–100 %) |
+
+Each judge refused a different sentence, and both are supported when read by hand. The two sentences without a citation
+are short openings ("No, it is no longer correct."); the sentence after each gives the reason with its citation. Reports: [Gemma](evals/results/citation-support-gemma.md),
+[Qwen](evals/results/citation-support-qwen.md). It is an eval of answers from development cases, not a check in the app.
+
+**Time and tokens per kind of request** (one more full run per model, 2026-12-28: [Gemma](evals/results/t17-2026-12-28-gemma.md) **43/43**, [Qwen](evals/results/t17-2026-12-28-qwen.md) **43/43**;
+median time, 95th percentile in brackets; tokens are medians per request, without the gates' one-letter answers):
+
+| Request | Runs | Gemma | Qwen | Tokens in / out (Gemma) |
+|---|---|---|---|---|
+| question | 23 | 4.8 s (6.5) | 11.0 s (17.4) | 2,243 / 187 |
+| invoice validation, explained | 9 | 7.8 s (10.9) | 17.6 s (25.2) | 1,542 / 310 |
+| requirement draft | 5 | 7.8 s (12.6) | 18.4 s (20.8) | 2,504 / 338 |
+| country comparison | 3 | 26.6 s (35.1) | 51.6 s (66.8) | 4,712 / 977 |
+
+With so few runs the 95th percentile is close to the slowest one. `/api/metrics` gives the same figures for the runs of
+an installation (`per_intent`).
 
 **Replay in CI.** The real-model evals need a GPU, so CI could not run them. A Gemma run is recorded once
 ([evals/replay.py](evals/replay.py)): a small proxy in front of LM Studio keeps every model answer, the decision gates'
@@ -491,10 +528,11 @@ would.
   worker.
 - **Retention and privacy:** deletion on request (one person's data across invoices, threads and runs), a retention
   period agreed with the data protection officer, and the same rules in the ticket system.
-- **Operations:** structured logs with run and thread ids, OpenTelemetry traces, alerts on failed runs and on the
+- **Operations:** the structured logs and OpenTelemetry traces collected in the company's monitoring, alerts on failed runs and on the
   ticket system; secrets from a vault, not `.env`.
 - **The model behind a gateway:** a hosted model only through the organisation's approved gateway, with the same
-  JSON schemas; the evals re-run on it before switching.
+  JSON schemas; the evals re-run on it before switching. [docs/SAP_AI_HUB.md](docs/SAP_AI_HUB.md) shows the settings
+  for SAP's generative AI hub (written from the documentation, not tested).
 - **Content updates:** a review step when a regulation document or rule file changes, with the evals as the gate.
 
 ## Tests
@@ -505,7 +543,7 @@ that do not match the request's schema), and a hashing embedder stands in for th
 ```bash
 pip install -r requirements-dev.txt
 python -m playwright install chromium
-python -m pytest --cov=copilot --cov=server        # 752 tests, 99 % coverage, incl. Playwright
+python -m pytest --cov=copilot --cov=server        # 765 tests, 99 % coverage, incl. Playwright
 ```
 
 Dependencies: [SECURITY.md](SECURITY.md) (the hashed lock, Dependabot, `pip-audit` in CI and the advisories that do

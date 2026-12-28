@@ -67,7 +67,8 @@ rule ids, tickets), not on the wording. Details in the [README](../README.md#res
 | Validation | 60 sample invoices yield exactly their expected rule ids; every rule fails in one sample and passes in another |
 | Typed approvals through the gate (32 labelled replies) | 32/32 on both models; no steering reply approved |
 | ServiceNow | 19/19 contract tests against a real developer instance |
-| Automated tests | 752, 99 % line coverage, run in CI on every push (plus a Helm install on a throwaway Kubernetes cluster) |
+| Citations | 47 of 49 sentences in the recorded answers cite a passage; two model judges each found 46 of those 47 supported |
+| Automated tests | 765, 99 % line coverage, run in CI on every push (plus a Helm install on a throwaway Kubernetes cluster) |
 
 Every failure the evals found was first reproduced, then fixed in code (or in the grader) and measured again; the
 README lists them.
@@ -89,5 +90,5 @@ README lists them.
 
 Real regulation texts with an owner who keeps them current, and a review of the rules against them; authentication
 and roles for analysts and approvers; a hosted LLM with a data-processing agreement, or a GPU server; ServiceNow with
-an integration user per environment and the field access rules from the setup guide; the spans exported to the
-company's monitoring (OpenTelemetry) instead of SQLite.
+an integration user per environment and the field access rules from the setup guide; the traces (an
+optional OpenTelemetry export exists) collected in the company's monitoring.
