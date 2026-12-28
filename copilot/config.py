@@ -11,6 +11,7 @@ SAMPLES_DIR = BASE_DIR / "samples" / "invoices"
 
 # --- LLM (any OpenAI-compatible server; developed with LM Studio) ---
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "http://localhost:1235/v1")
+LLM_API_KEY = os.environ.get("LLM_API_KEY") or "lm-studio"   # LM Studio ignores it; a gateway checks it
 LLM_MODEL = os.environ.get("LLM_MODEL", "gemma-4-26b-a4b-it")
 LLM_TIMEOUT_SECONDS = float(os.environ.get("LLM_TIMEOUT_SECONDS", "120"))
 LLM_REASONING_EFFORT = os.environ.get("LLM_REASONING_EFFORT", "none")

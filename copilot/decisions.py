@@ -73,7 +73,7 @@ QUESTIONS = {APPROVE_TICKET.id: APPROVE_TICKET, INSTRUCTION.id: INSTRUCTION, ROU
 
 def decider() -> Decider:
     return Decider(config.LLM_BASE_URL, config.LLM_MODEL, timeout=config.DECISION_TIMEOUT_SECONDS,
-                   calibration_dir=config.CALIBRATION_DIR)
+                   calibration_dir=config.CALIBRATION_DIR, api_key=config.LLM_API_KEY)
 
 
 def route_context(history: list[dict], has_attachment: bool, has_draft: bool) -> dict:

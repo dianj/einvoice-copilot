@@ -92,7 +92,8 @@ async def llm_reachable() -> bool:
     """A quick look at the model list; the health check must not hang when LM Studio is down."""
     try:
         async with httpx.AsyncClient(timeout=2) as client:
-            response = await client.get(f"{config.LLM_BASE_URL.rstrip('/')}/models")
+            response = await client.get(f"{config.LLM_BASE_URL.rstrip('/')}/models",
+                                        headers={"Authorization": f"Bearer {config.LLM_API_KEY}"})
         return response.status_code == 200
     except httpx.HTTPError:
         return False

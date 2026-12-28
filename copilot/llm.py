@@ -42,7 +42,7 @@ def _client() -> AsyncOpenAI:
     loop = asyncio.get_running_loop()
     cached = _clients.get(loop)
     if cached is None or cached[0] != config.LLM_BASE_URL:  # the base URL can change in tests
-        cached = (config.LLM_BASE_URL, AsyncOpenAI(base_url=config.LLM_BASE_URL, api_key="lm-studio",
+        cached = (config.LLM_BASE_URL, AsyncOpenAI(base_url=config.LLM_BASE_URL, api_key=config.LLM_API_KEY,
                                                    timeout=config.LLM_TIMEOUT_SECONDS, max_retries=0))
         _clients[loop] = cached
     return cached[1]
