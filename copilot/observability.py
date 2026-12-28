@@ -213,12 +213,31 @@ def percentile(values: list[int], p: int) -> int | None:
     return ordered[max(math.ceil(p / 100 * len(ordered)) - 1, 0)]
 
 
+def per_intent(runs: list[dict], spans: list[dict]) -> dict[str, dict]:
+    """What one request of each kind costs: time and tokens per run (median, p95). Failed runs are left out. The
+    tokens are those of the graph's own model calls; the decision gates' single-letter answers are not counted."""
+    tokens: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for span in spans:
+        tokens[span["run_id"]][0] += span["tokens_in"] or 0
+        tokens[span["run_id"]][1] += span["tokens_out"] or 0
+    grouped: dict[str, list[dict]] = defaultdict(list)
+    for run in runs:
+        if run["ms"] is not None and run["status"] in ("ok", "waiting"):
+            grouped[run["intent"] or "none"].append(run)
+    return {intent: {"n": len(group),
+                     "ms_p50": percentile([r["ms"] for r in group], 50),
+                     "ms_p95": percentile([r["ms"] for r in group], 95),
+                     "tokens_in_p50": percentile([tokens[r["run_id"]][0] for r in group], 50),
+                     "tokens_out_p50": percentile([tokens[r["run_id"]][1] for r in group], 50)}
+            for intent, group in sorted(grouped.items())}
+
+
 async def metrics() -> dict:
     db = await _db()
     try:
         async with db.execute("SELECT * FROM runs WHERE status != 'running'") as cur:
             runs = [dict(r) for r in await cur.fetchall()]
-        async with db.execute("SELECT node, ms, status, tokens_in, tokens_out, gates_json FROM spans") as cur:
+        async with db.execute("SELECT run_id, node, ms, status, tokens_in, tokens_out, gates_json FROM spans") as cur:
             spans = [dict(r) for r in await cur.fetchall()]
     finally:
         await db.close()
@@ -237,6 +256,7 @@ async def metrics() -> dict:
     return {
         "runs": len(runs),
         "runs_per_intent": dict(Counter(r["intent"] or "none" for r in runs).most_common()),
+        "per_intent": per_intent(runs, spans),
         "failed_runs": sum(r["status"] == "failed" for r in runs),
         "node_errors": sum(s["status"] == "error" for s in spans),
         "latency_ms": {

@@ -207,3 +207,16 @@ def test_startup_marks_stale_runs(tmp_path, monkeypatch):
     with TestClient(server.app) as c:
         assert c.get("/api/runs/" + "a" * 32).json()["status"] == "interrupted"
         assert c.get("/api/runs/" + "b" * 32).json()["status"] == "running"
+
+
+def test_metrics_per_intent(client):
+    """Review T17.D4: what a request of each kind costs in time and tokens; a failed run does not count."""
+    runs = [{"run_id": run_id, "intent": intent, "ms": ms, "status": status} for run_id, intent, ms, status in (
+        ("a", "question", 100, "ok"), ("b", "question", 300, "waiting"), ("c", "validate", 50, "ok"),
+        ("d", "validate", 9000, "failed"))]
+    spans = [{"run_id": run_id, "tokens_in": tokens_in, "tokens_out": tokens_out} for run_id, tokens_in, tokens_out in (
+        ("a", 100, 10), ("a", 300, 30), ("b", 200, 60), ("c", None, None), ("d", 7000, 700))]
+    assert observability.per_intent(runs, spans) == {
+        "question": {"n": 2, "ms_p50": 100, "ms_p95": 300, "tokens_in_p50": 200, "tokens_out_p50": 40},
+        "validate": {"n": 1, "ms_p50": 50, "ms_p95": 50, "tokens_in_p50": 0, "tokens_out_p50": 0}}
+    assert client.get("/api/metrics").json()["per_intent"] == {}
